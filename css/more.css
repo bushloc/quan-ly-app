@@ -420,3 +420,10 @@ html.qa-lock,html.qa-lock body{overflow:hidden}
 #sum.hidden{display:none}
 @media(max-width:360px){.ebt-g b{font-size:17px}.ebt-g .pf b{font-size:18px}}
 #sum.sum.hidden{display:none!important}
+/* Order ID format */
+input.oid-warn{border-color:#e0a100!important;box-shadow:0 0 0 2px rgba(224,161,0,.18)}
+input.oid-ok{border-color:var(--pos,#1f9d55)!important}
+.oidh{display:block;font-size:11.5px;margin-top:3px;min-height:0;font-weight:600}
+.oidh:empty{display:none}
+.oidh.ok{color:var(--pos,#1f9d55)}
+.oidh.warn{color:#c98a00}

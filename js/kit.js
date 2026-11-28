@@ -10,7 +10,7 @@ function splitC(v,k){
   return Array.from({length:k},(_,j)=>((b+(j<r?1:0))/100).toFixed(2));
 }
 function kitTags(){const on=(cur&&kitOf(cur).length>1)||(!cur&&F("kit").checked);$$("#form .kit-tag").forEach(t=>t.classList.toggle("hidden",!on))}
-const okey=v=>String(v||"").trim().toLowerCase();
+const okey=v=>String(v||"").trim().toLowerCase().replace(/[\s-]/g,"");
 function orderMates(){
   const o=okey(F("orderId").value);
   return o?items.filter(i=>(!cur||i.id!==cur.id)&&i.status!=="kho"&&okey(i.orderId)===o):[];

@@ -501,3 +501,25 @@ function ebTopRender(){
 }
 {const r0=render;render=function(){const r=r0.apply(this,arguments);try{ebTopRender()}catch(e){}return r}}
 $("#ebTop").addEventListener("click",()=>{if(ebTab!=="done"){$("#ebMonth").value=monthOf(today());$('#ebTabs [data-eb="done"]').click()}});
+// ===== Order ID eBay: tự định dạng 12-34567-89012 =====
+const OID_SEL='input[name="orderId"],input[data-q="orderId"]';
+function oidFmt(v){const s=String(v||"");if(/[^\d\s-]/.test(s))return s;const d=s.replace(/\D/g,"");if(!d)return "";
+  return d.length<=2?d:d.length<=7?d.slice(0,2)+"-"+d.slice(2):d.slice(0,2)+"-"+d.slice(2,7)+"-"+d.slice(7);}
+function oidState(x){let h=x.nextElementSibling;if(!h||!h.classList.contains("oidh")){h=document.createElement("small");h.className="oidh";x.after(h)}
+  const v=x.value.trim(),d=v.replace(/\D/g,""),num=!/[^\d\s-]/.test(v);
+  const ok=num&&d.length===12,warn=num&&d.length>0&&d.length!==12;
+  x.classList.toggle("oid-ok",ok);x.classList.toggle("oid-warn",warn);
+  h.className="oidh"+(ok?" ok":warn?" warn":"");
+  h.textContent=ok?"✓ Đúng định dạng":warn?(d.length<12?"còn thiếu "+(12-d.length)+" số":"dư "+(d.length-12)+" số"):"";}
+function oidPrep(x){if(x.dataset.oid)return;x.dataset.oid="1";x.setAttribute("inputmode","numeric");x.setAttribute("placeholder","12-34567-89012");x.setAttribute("autocomplete","off");x.setAttribute("maxlength","20");oidState(x)}
+document.addEventListener("input",e=>{const x=e.target;if(!x.matches||!x.matches(OID_SEL))return;
+  const nv=oidFmt(x.value);if(nv!==x.value){const atEnd=x.selectionStart>=x.value.length;x.value=nv;if(atEnd)try{x.setSelectionRange(nv.length,nv.length)}catch(_){}}
+  oidPrep(x);oidState(x)},true);
+document.addEventListener("paste",e=>{const x=e.target;if(!x.matches||!x.matches(OID_SEL))return;
+  const t=(e.clipboardData||window.clipboardData)?.getData("text")||"";const d=t.replace(/\D/g,"");if(d.length<10||d.length>14)return;
+  e.preventDefault();x.value=oidFmt(d);x.dispatchEvent(new Event("input",{bubbles:true}))},true);
+{const scan=r=>{(r.matches&&r.matches(OID_SEL)?[r]:[...(r.querySelectorAll?r.querySelectorAll(OID_SEL):[])]).forEach(x=>{oidPrep(x);oidState(x)})};
+ scan(document);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true});
+ // khi form được điền sẵn bằng code (sửa món), cập nhật dấu ✓
+ document.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches(OID_SEL))oidState(e.target)},true);}
+{const o0=openItem;openItem=function(){const r=o0.apply(this,arguments);try{const x=F("orderId");oidPrep(x);oidState(x)}catch(e){}return r}}

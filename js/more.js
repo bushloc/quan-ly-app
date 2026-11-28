@@ -511,7 +511,8 @@ function oidState(x){let h=x.nextElementSibling;if(!h||!h.classList.contains("oi
   x.classList.toggle("oid-ok",ok);x.classList.toggle("oid-warn",warn);
   h.className="oidh"+(ok?" ok":warn?" warn":"");
   h.textContent=ok?"✓ Đúng định dạng":warn?(d.length<12?"còn thiếu "+(12-d.length)+" số":"dư "+(d.length-12)+" số"):"";}
-function oidPrep(x){if(x.dataset.oid)return;x.dataset.oid="1";x.setAttribute("inputmode","numeric");x.setAttribute("placeholder","12-34567-89012");x.setAttribute("autocomplete","off");x.setAttribute("maxlength","20");oidState(x)}
+function oidFix(x){const nv=oidFmt(x.value);if(nv!==x.value&&/^\d{12}$/.test(x.value.trim())){x.value=nv;return true}return false}
+function oidPrep(x){oidFix(x);if(x.dataset.oid)return;x.dataset.oid="1";x.setAttribute("inputmode","numeric");x.setAttribute("placeholder","12-34567-89012");x.setAttribute("autocomplete","off");x.setAttribute("maxlength","20");oidState(x)}
 document.addEventListener("input",e=>{const x=e.target;if(!x.matches||!x.matches(OID_SEL))return;
   const nv=oidFmt(x.value);if(nv!==x.value){const atEnd=x.selectionStart>=x.value.length;x.value=nv;if(atEnd)try{x.setSelectionRange(nv.length,nv.length)}catch(_){}}
   oidPrep(x);oidState(x)},true);
@@ -521,5 +522,6 @@ document.addEventListener("paste",e=>{const x=e.target;if(!x.matches||!x.matches
 {const scan=r=>{(r.matches&&r.matches(OID_SEL)?[r]:[...(r.querySelectorAll?r.querySelectorAll(OID_SEL):[])]).forEach(x=>{oidPrep(x);oidState(x)})};
  scan(document);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true});
  // khi form được điền sẵn bằng code (sửa món), cập nhật dấu ✓
+ ["blur","change","keyup"].forEach(ev=>document.addEventListener(ev,e=>{const x=e.target;if(!x.matches||!x.matches(OID_SEL))return;const nv=oidFmt(x.value);if(nv!==x.value){x.value=nv;if(ev!=="change")x.dispatchEvent(new Event("input",{bubbles:true}))}oidState(x)},true));
  document.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches(OID_SEL))oidState(e.target)},true);}
 {const o0=openItem;openItem=function(){const r=o0.apply(this,arguments);try{const x=F("orderId");oidPrep(x);oidState(x)}catch(e){}return r}}

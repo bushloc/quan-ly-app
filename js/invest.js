@@ -7,10 +7,10 @@
           rem:{on,amt,day}, lim:{năm:giới hạn Roth}, snap:{"YYYY-MM":{r,t,at}}}
    Giá tự động chỉ lưu trên máy này (localStorage "ql-px"), không đồng bộ. Bán: trừ lô theo FIFO (mặc định của công ty môi giới). */
 const ROTH_LIM={2019:6000,2020:6000,2021:6000,2022:6000,2023:6500,2024:7000,2025:7000,2026:7500};
-const INV_DEF={tx:[],cash:{roth:0,tax:0},px:{},mode:"auto",key:"",rem:{on:true,amt:625,day:1},lim:{},snap:{}};
+const INV_DEF={tx:[],cash:{roth:0,tax:0},cashAt:{},px:{},mode:"auto",key:"",rem:{on:true,amt:625,day:1},lim:{},snap:{}};
 const ACC={roth:"Roth IRA",tax:"Cá nhân"};
 function inv(){const v=(DB.meta&&DB.meta.inv&&typeof DB.meta.inv==="object")?DB.meta.inv:{};
-  return {...INV_DEF,...v,tx:Array.isArray(v.tx)?v.tx:[],cash:{...INV_DEF.cash,...(v.cash||{})},px:{...(v.px||{})},rem:{...INV_DEF.rem,...(v.rem||{})},lim:{...(v.lim||{})},snap:{...(v.snap||{})}}}
+  return {...INV_DEF,...v,tx:Array.isArray(v.tx)?v.tx:[],cash:{...INV_DEF.cash,...(v.cash||{})},cashAt:{...(v.cashAt||{})},px:{...(v.px||{})},rem:{...INV_DEF.rem,...(v.rem||{})},lim:{...(v.lim||{})},snap:{...(v.snap||{})}}}
 function invW(fn){if(!DB.meta)DB.meta={};const v=inv();v.tx=[...v.tx];fn(v);DB.meta.inv=v;save()}
 const usd0=v=>(v<0?"−$":"$")+Math.abs(Math.round(v)).toLocaleString("en-US");
 const sgn0=v=>(v>=0?"+":"−")+"$"+Math.abs(Math.round(v)).toLocaleString("en-US");
@@ -55,7 +55,10 @@ function holdings(acc){
   return Object.keys(lots).sort().map(sym=>{const L=lots[sym],sh=L.reduce((a,l)=>a+l.sh,0),cost=L.reduce((a,l)=>a+l.sh*l.px,0),[px,src]=pxOf(sym),c=PXC[sym];
     return {sym,lots:L,sh,cost,px,src,val:sh*px,gain:sh*px-cost,day:src==="auto"&&c&&c.pc>0?sh*(c.p-c.pc):null}}).sort((a,b)=>b.val-a.val);
 }
-const acctVal=acc=>holdings(acc).reduce((a,h)=>a+h.val,0)+n(inv().cash[acc]);
+/* tiền mặt = số J nhập lần cuối + tiền của các giao dịch có đánh dấu "tính vào tiền mặt" ghi sau lần nhập đó */
+const cashFlow=t=>t.type==="sell"?n(t.sh)*n(t.px):t.type==="buy"?-n(t.sh)*n(t.px):(t.type==="div"||t.type==="contrib")?n(t.amt):0;
+function cashOf(acc){const v=inv(),at=n(v.cashAt[acc]);return n(v.cash[acc])+v.tx.filter(t=>t&&t.acc===acc&&t.cash===true&&!t.sum&&n(t.at)>at).reduce((a,t)=>a+cashFlow(t),0)}
+const acctVal=acc=>holdings(acc).reduce((a,h)=>a+h.val,0)+cashOf(acc);
 const nyNow=()=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date());const g=k=>(p.find(x=>x.type===k)||{}).value;return {d:g("weekday"),m:(+g("hour")%24)*60+(+g("minute"))}};
 const mktOpen=()=>{const x=nyNow();return !["Sat","Sun"].includes(x.d)&&x.m>=570&&x.m<960};
 async function pxFetch(force){
@@ -115,7 +118,7 @@ function holdCard(h,acc){
     <div class="ivstats"><div><span>Số cổ</span><b>${shF(h.sh)}</b></div><div><span>Giá TB</span><b>${money(h.cost/h.sh)}</b></div><div><span>Giá hiện tại</span><b>${money(h.px)}</b>${srcT?`<em class="${h.src==="auto"?(h.day>=0?"pos":"neg"):""}">${srcT}</em>`:""}</div></div></button>
   <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivsell="${acc}|${esc(h.sym)}">Bán</button><button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
 }
-const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">chạm để sửa số dư</div></div><div class="rt"><b>${usd0(n(inv().cash[acc]))}</b></div></div></button>`;
+const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">tự cộng khi bán, trừ khi mua · chạm để sửa</div></div><div class="rt"><b class="${cashOf(acc)<0?"neg":""}">${money(cashOf(acc))}</b></div></div></button>`;
 
 function monthChart(v){
   const ks=Object.keys(v.snap).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort().slice(-12);
@@ -138,7 +141,7 @@ function monthChart(v){
 }
 let ivChartData=null;
 function allocData(mode){
-  const r=holdings("roth"),t=holdings("tax"),c=inv().cash;
+  const r=holdings("roth"),t=holdings("tax"),c={roth:Math.max(0,cashOf("roth")),tax:Math.max(0,cashOf("tax"))};
   if(mode==="acc")return [["Roth IRA",acctVal("roth")],["Cá nhân",acctVal("tax")]].filter(x=>x[1]>0);
   const m={};for(const h of [...r,...t])m[h.sym]=(m[h.sym]||0)+h.val;
   let a=Object.entries(m).sort((x,y)=>y[1]-x[1]);const cash=n(c.roth)+n(c.tax);
@@ -173,7 +176,7 @@ function renderInv(){
   const v=inv(),rh=holdings("roth"),th=holdings("tax"),R=acctVal("roth"),T=acctVal("tax"),tot=R+T,t=today(),Y=+t.slice(0,4);
   snapNow(R,T);
   const pm=mShift(mKey(new Date()),-1),ps=v.snap[pm],pt=ps?n(ps.r)+n(ps.t):0;
-  const empty=!v.tx.length&&!(n(v.cash.roth)+n(v.cash.tax));
+  const empty=!v.tx.length&&!(cashOf("roth")+cashOf("tax"));
   let h=`<h2 class="pg">Đầu tư</h2><nav class="subnav ivtabs" id="ivTabs">${[["all","Tổng"],["roth","Roth IRA"],["tax","Cá nhân"],["year","Thuế"]].map(([k,l])=>`<button type="button" data-ivt="${k}" class="${ivTab===k?"on":""}">${l}</button>`).join("")}</nav>`;
 
   if(ivTab==="all"){
@@ -183,7 +186,7 @@ function renderInv(){
     const dayCh=[...rh,...th].reduce((a,x)=>a+(x.day||0),0),hasDay=[...rh,...th].some(x=>x.day!=null);
     // vốn và lời/lỗ: Roth = giá trị − tiền đã góp (giống Fidelity); Cá nhân = giá trị cổ phiếu − giá vốn (tiền mặt không tính lời)
     const rPrin=book("roth").contrib.reduce((a,c)=>a+n(c.amt),0),rG=rPrin>0?R-rPrin:rh.reduce((a,x)=>a+x.gain,0),rIn=rPrin>0?rPrin:R-rG;
-    const tCost=th.reduce((a,x)=>a+x.cost,0),tG=th.reduce((a,x)=>a+x.gain,0),tIn=tCost+n(v.cash.tax);
+    const tCost=th.reduce((a,x)=>a+x.cost,0),tG=th.reduce((a,x)=>a+x.gain,0),tIn=tCost+Math.max(0,cashOf("tax"));
     const gIn=rIn+tIn,gc=x=>x>=0?"pos":"neg",gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
     // lời/lỗ ĐÃ BÁN (đã chốt), không tính mã đang giữ
     const rz=a=>{const r=book(a).real;return [r.filter(x=>+x.sell.slice(0,4)===Y).reduce((s,x)=>s+x.proc-x.cost,0),r.reduce((s,x)=>s+x.proc-x.cost,0)]};
@@ -283,7 +286,7 @@ function ivTip(g){
       renderInv();return}
     if(el.id==="ivRef"){pxFetch(true);renderInv();return}
     if(el.id==="ivAllC"){ivAllC=!ivAllC;renderInv();return}
-    if(el.id==="ivDue"){const d=rothDue();if(d){invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",date:today(),amt:+d.amt.toFixed(2),ty:d.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(d.amt)} cho năm ${d.y}`,()=>{invW(v=>{v.tx=v.tx.filter(t=>!(t.type==="contrib"&&t.date===today()&&Math.abs(n(t.amt)-d.amt)<0.01))});renderInv()});renderInv()}return}
+    if(el.id==="ivDue"){const d=rothDue();if(d){invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",cash:true,date:today(),amt:+d.amt.toFixed(2),ty:d.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(d.amt)} cho năm ${d.y}`,()=>{invW(v=>{v.tx=v.tx.filter(t=>!(t.type==="contrib"&&t.date===today()&&Math.abs(n(t.amt)-d.amt)<0.01))});renderInv()});renderInv()}return}
     if(el.id==="ivToSet"){showMod("set");setTimeout(()=>{if(window.openSet)openSet("invSet")},50);return}
     if(el.dataset.ivnew){ivOpenTx(null,el.dataset.ivnew,el.dataset.acc);return}
     if(el.dataset.ivtx){const t=inv().tx.find(x=>x.id===el.dataset.ivtx);if(t)ivOpenTx(t);return}
@@ -296,7 +299,7 @@ function ivTip(g){
       ivOpen.delete(a+old);ivOpen.add(a+nw);renderInv();pxFetch(true);
       toast(`Đã đổi ${old} → ${nw}`,()=>{invW(v=>{v.tx=bak});renderInv()});return}
     if(el.dataset.ivpx){const s=el.dataset.ivpx,cur=n(inv().px[s]);const r=await ivAskVal(`Giá tự nhập · ${s}`,cur||pxOf(s)[0],"Dùng khi chọn Tự nhập, hoặc khi mã này không có giá tự động (vd. quỹ tương hỗ). Để trống để bỏ.",true);if(r===undefined)return;invW(v=>{if(r>0)v.px[s]=r;else delete v.px[s]});renderInv();return}
-    if(el.dataset.ivcash){const a=el.dataset.ivcash,r=await ivAskVal(`Tiền mặt · ${ACC[a]}`,n(inv().cash[a]),"Số dư tiền mặt chưa đầu tư trong tài khoản (xem trên app của công ty môi giới).");if(r===undefined)return;invW(v=>{v.cash[a]=r||0});renderInv();return}
+    if(el.dataset.ivcash){const a=el.dataset.ivcash,r=await ivAskVal(`Tiền mặt · ${ACC[a]}`,+cashOf(a).toFixed(2),"Số dư tiền mặt hiện có trong tài khoản (Fidelity: dòng SPAXX / Cash). Từ giờ app tự cộng khi bán, nhận cổ tức, góp Roth và tự trừ khi mua.");if(r===undefined)return;invW(v=>{v.cash[a]=r||0;v.cashAt[a]=Date.now()});renderInv();return}
     if(el.dataset.ivyset){const y=+el.dataset.ivyset,old=book("roth").contrib.filter(c=>+c.ty===y),got=old.reduce((a,c)=>a+n(c.amt),0);
       const r=await ivAskVal(`Tổng đã góp năm thuế ${y}`,got||"",`Nhập tổng số đã góp vào Roth cho năm thuế ${y} (xem mục Contributions trong app môi giới hoặc form 5498).${old.length>1?` ${old.length} lần góp đã ghi của năm này sẽ gộp thành 1 dòng.`:""}`,true);
       if(r===undefined)return;const bak=JSON.parse(JSON.stringify(inv().tx));
@@ -339,6 +342,7 @@ function ivOpenTx(t,type,acc){
   f.date.value=t?t.date:today();
   f.sym.value=t?t.sym||"":"";f.sh.value=t&&t.sh!=null?t.sh:"";f.px.value=t&&t.px!=null?t.px:"";f.amt.value=t&&t.amt!=null?t.amt:"";
   if(!t&&ty==="contrib")f.amt.value=n(inv().rem.amt)||"";
+  f.cashck.checked=t?t.cash===true:true;f.cashck.dataset.touched=t?"1":"";
   f.querySelector(`[name=dk][value=${t&&t.dk||"q"}]`).checked=true;
   ivTyOpts(t?+t.ty:null);
   $("#ivTitle").textContent=t?"Sửa giao dịch":"Thêm giao dịch";$("#ivDel").style.display=t?"":"none";
@@ -371,15 +375,19 @@ function ivForm(){
   // chọn nhanh mã đang có + bán hết
   const hs=holdings(acc),pk=$("#ivPick");
   if(ty!=="contrib"&&hs.length){const cur=hs.find(h=>h.sym===sym);
-    pk.innerHTML=`<div class="ivpl">${ty==="sell"?"Chọn mã đang có":"Mã đang có"}</div><div class="ivpc">${hs.map(h=>`<button type="button" class="chip ${h.sym===sym?"on":""}" data-pick="${esc(h.sym)}">${esc(h.sym)} <small>${shF(h.sh)}</small></button>`).join("")}</div>`+
+    const html=`<div class="ivpl">${ty==="sell"?"Chọn mã đang có":"Mã đang có"}</div><div class="ivpc">${hs.map(h=>`<button type="button" class="chip ${h.sym===sym?"on":""}" data-pick="${esc(h.sym)}">${esc(h.sym)} <small>${shF(h.sh)}</small></button>`).join("")}</div>`+
       (ty==="sell"&&cur?`<button type="button" class="chip ivall ${Math.abs(n(f.sh.value)-cur.sh)<1e-9?"on":""}" data-allsh="${cur.sh}">Bán hết ${shF(cur.sh)} cổ</button>`:"");
+    if(pk._h!==html){pk.innerHTML=html;pk._h=html} // không vẽ lại khi không đổi (vẽ lại giữa lúc bấm làm mất cú bấm)
     pk.classList.remove("hidden")}
-  else{pk.innerHTML="";pk.classList.add("hidden")}
+  else{pk.innerHTML="";pk._h="";pk.classList.add("hidden")}
+  {const lb={buy:"Trừ vào tiền mặt",sell:"Cộng tiền bán vào tiền mặt",div:"Cộng vào tiền mặt",contrib:"Cộng vào tiền mặt Roth"}[ty];$("#ivCashTxt").textContent=lb;
+   const flow=ty==="sell"?sh*px:ty==="buy"?-sh*px:n(f.amt.value),ac2=ty==="contrib"?"roth":acc;
+   if(f.cashck.checked&&flow){const was=ivCur&&ivCur.cash===true&&ivCur.acc===ac2?cashFlow(ivCur):0,after=cashOf(ac2)-was+flow;$("#ivCashAfter").innerHTML=`→ còn <b class="${after<0?"neg":""}">${money(after)}</b>`}else $("#ivCashAfter").innerHTML="";}
   $("#ivInfo").innerHTML=s;$("#ivInfo").classList.toggle("hidden",!s);
 }
 {
   const f=$("#ivForm");
-  f.addEventListener("input",e=>{if(e.target.name==="date")ivTyOpts(+f.ty.value);ivForm()});
+  f.addEventListener("input",e=>{if(e.target.name==="date"){ivTyOpts(+f.ty.value);if(!f.cashck.dataset.touched)f.cashck.checked=f.date.value>=addDays(today(),-7)}if(e.target.name==="cashck")f.cashck.dataset.touched="1";ivForm()});
   f.addEventListener("change",()=>ivForm());
   $("#ivPick").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
@@ -399,7 +407,7 @@ function ivForm(){
     if((ty==="contrib"||ty==="div")&&!(amt>0))return say("Điền số tiền.");
     if(ty==="sell"){const have=(book(acc).lots[sym]||[]).reduce((a,l)=>a+l.sh,0)+(ivCur&&ivCur.type==="sell"&&ivCur.sym===sym&&ivCur.acc===acc?n(ivCur.sh):0);
       if(sh>have+1e-9&&!await ask(`Tài khoản ${ACC[acc]} chỉ đang giữ ${shF(have)} cổ ${sym}. Vẫn lưu?\n(Phần thiếu sẽ không có giá vốn: nên ghi lần mua trước.)`))return}
-    const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.at||Date.now()};
+    const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.at||Date.now(),cash:f.cashck.checked};
     if(ty==="buy"||ty==="sell")Object.assign(rec,{sym,sh,px});
     if(ty==="contrib")Object.assign(rec,{amt,ty:+f.ty.value||+date.slice(0,4)});
     if(ty==="div")Object.assign(rec,{sym,amt,dk:f.querySelector("[name=dk]:checked").value});
@@ -439,7 +447,7 @@ function ivForm(){
       box.insertAdjacentHTML("beforeend",`<button type="button" class="tdo warn" data-ivhome><i class="tdot"></i><b>Góp Roth ${usd0(d.amt)}</b><span class="s">tháng ${+today().slice(5,7)}</span><span class="tpay" role="button" tabindex="0" data-ivpay>Đã góp</span></button>`);
       const b=box.querySelector("[data-ivhome]");
       b.onclick=e=>{
-        if(e.target.closest("[data-ivpay]")){e.stopPropagation();const x=rothDue();if(!x)return;invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",date:today(),amt:+x.amt.toFixed(2),ty:x.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(x.amt)} cho năm ${x.y}`);renderHome();return}
+        if(e.target.closest("[data-ivpay]")){e.stopPropagation();const x=rothDue();if(!x)return;invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",cash:true,date:today(),amt:+x.amt.toFixed(2),ty:x.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(x.amt)} cho năm ${x.y}`);renderHome();return}
         ivTab="roth";try{localStorage.setItem("ivTab","roth")}catch(x){}showMod("inv");scrollTo(0,0);
       };
     }

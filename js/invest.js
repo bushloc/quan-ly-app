@@ -342,7 +342,7 @@ function ivOpenTx(t,type,acc){
   f.date.value=t?t.date:today();
   f.sym.value=t?t.sym||"":"";f.sh.value=t&&t.sh!=null?t.sh:"";f.px.value=t&&t.px!=null?t.px:"";f.amt.value=t&&t.amt!=null?t.amt:"";
   if(!t&&ty==="contrib")f.amt.value=n(inv().rem.amt)||"";
-  f.cashck.checked=t?t.cash===true:true;f.cashck.dataset.touched=t?"1":"";
+
   f.querySelector(`[name=dk][value=${t&&t.dk||"q"}]`).checked=true;
   ivTyOpts(t?+t.ty:null);
   $("#ivTitle").textContent=t?"Sửa giao dịch":"Thêm giao dịch";$("#ivDel").style.display=t?"":"none";
@@ -380,14 +380,14 @@ function ivForm(){
     if(pk._h!==html){pk.innerHTML=html;pk._h=html} // không vẽ lại khi không đổi (vẽ lại giữa lúc bấm làm mất cú bấm)
     pk.classList.remove("hidden")}
   else{pk.innerHTML="";pk._h="";pk.classList.add("hidden")}
-  {const lb={buy:"Trừ vào tiền mặt",sell:"Cộng tiền bán vào tiền mặt",div:"Cộng vào tiền mặt",contrib:"Cộng vào tiền mặt Roth"}[ty];$("#ivCashTxt").textContent=lb;
+  {const lb={buy:"Tiền mặt sau khi mua",sell:"Tiền mặt sau khi bán",div:"Tiền mặt sau khi nhận",contrib:"Tiền mặt Roth sau khi góp"}[ty];$("#ivCashTxt").textContent=lb;
    const flow=ty==="sell"?sh*px:ty==="buy"?-sh*px:n(f.amt.value),ac2=ty==="contrib"?"roth":acc;
-   if(f.cashck.checked&&flow){const was=ivCur&&ivCur.cash===true&&ivCur.acc===ac2?cashFlow(ivCur):0,after=cashOf(ac2)-was+flow;$("#ivCashAfter").innerHTML=`→ còn <b class="${after<0?"neg":""}">${money(after)}</b>`}else $("#ivCashAfter").innerHTML="";}
+   $(".ivcashck").classList.toggle("hidden",!flow);if(flow){const was=ivCur&&ivCur.cash===true&&ivCur.acc===ac2&&n(ivCur.at)>n(inv().cashAt[ac2])?cashFlow(ivCur):0,after=cashOf(ac2)-was+flow;$("#ivCashAfter").innerHTML=`<b class="${after<0?"neg":""}">${money(after)}</b>`}else $("#ivCashAfter").innerHTML="";}
   $("#ivInfo").innerHTML=s;$("#ivInfo").classList.toggle("hidden",!s);
 }
 {
   const f=$("#ivForm");
-  f.addEventListener("input",e=>{if(e.target.name==="date"){ivTyOpts(+f.ty.value);if(!f.cashck.dataset.touched)f.cashck.checked=f.date.value>=addDays(today(),-7)}if(e.target.name==="cashck")f.cashck.dataset.touched="1";ivForm()});
+  f.addEventListener("input",e=>{if(e.target.name==="date"){ivTyOpts(+f.ty.value);}ivForm()});
   f.addEventListener("change",()=>ivForm());
   $("#ivPick").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
@@ -407,7 +407,7 @@ function ivForm(){
     if((ty==="contrib"||ty==="div")&&!(amt>0))return say("Điền số tiền.");
     if(ty==="sell"){const have=(book(acc).lots[sym]||[]).reduce((a,l)=>a+l.sh,0)+(ivCur&&ivCur.type==="sell"&&ivCur.sym===sym&&ivCur.acc===acc?n(ivCur.sh):0);
       if(sh>have+1e-9&&!await ask(`Tài khoản ${ACC[acc]} chỉ đang giữ ${shF(have)} cổ ${sym}. Vẫn lưu?\n(Phần thiếu sẽ không có giá vốn: nên ghi lần mua trước.)`))return}
-    const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.at||Date.now(),cash:f.cashck.checked};
+    const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.at||Date.now(),cash:true};
     if(ty==="buy"||ty==="sell")Object.assign(rec,{sym,sh,px});
     if(ty==="contrib")Object.assign(rec,{amt,ty:+f.ty.value||+date.slice(0,4)});
     if(ty==="div")Object.assign(rec,{sym,amt,dk:f.querySelector("[name=dk]:checked").value});

@@ -145,3 +145,4 @@ button.ivhold{cursor:pointer}
 .ivcashck{display:flex!important;align-items:center;gap:8px;margin:12px 0 0!important;font-size:14px;color:var(--text);font-weight:500;flex-wrap:wrap}
 .ivcashck input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 #ivCashAfter{font-size:13px}
+.ivcashck{justify-content:space-between}

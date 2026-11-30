@@ -111,7 +111,7 @@ function holdCard(h,acc){
     return `<button type="button" class="ivlot" data-ivtx="${esc(l.id)}"><div><b>${shF(l.sh)} cổ × ${money(l.px)}</b><div class="d">mua ${dmyS(l.date)}${showT&&!isL?" · dài hạn từ "+dmyS(L):""}</div></div><div class="r"><b class="${g>=0?"pos":"neg"}">${sgn0(g)}</b>${tag?`<div>${tag}</div>`:""}</div></button>`}).join("");
   const src=h.src==="tay"?" (tự nhập)":h.src==="mua"?" (giá mua gần nhất)":"";
   return `<div class="ivhold ${open?"open":""}" data-k="${esc(acc+h.sym)}"><button class="ivhh" type="button"><span class="ivtk">${esc(h.sym)}</span><div class="grow"><b>${esc(h.sym)}</b><div class="muted sm2">${shF(h.sh)} cổ · giá TB ${money(h.cost/h.sh)} · giá ${money(h.px)}${src}</div></div><div class="rt"><b>${usd0(h.val)}</b><small class="${h.gain>=0?"pos":"neg"}">${sgn0(h.gain)} (${h.cost>0?pct1(h.gain/h.cost*100):"—"})</small></div><span class="chev">›</span></button>
-  <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
+  <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
 }
 const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">chạm để sửa số dư</div></div><div class="rt"><b>${usd0(n(inv().cash[acc]))}</b></div></div></button>`;
 
@@ -182,13 +182,9 @@ function renderInv(){
     h+=`<div class="card ivhero"><div class="lab">Tổng giá trị · 2 tài khoản</div><div class="big" data-count="${tot}">${usd0(tot)}</div>
       <div class="chg">${hasDay?`<span class="${dayCh>=0?"pos":"neg"}">${dayCh>=0?"▲":"▼"} ${sgn0(dayCh).slice(1)} hôm nay</span>`:""}${hasDay&&pt?" · ":""}${pt?`<span class="${tot-pt>=0?"pos":"neg"}">${sgn0(tot-pt)} (${pct1((tot-pt)/pt*100)})</span> <span class="muted">so với cuối tháng trước</span>`:""}</div>
       <div class="split"><button type="button" data-ivgo="roth">${sw("--c1")}<span>Roth IRA</span><b>${usd0(R)}</b></button><button type="button" data-ivgo="tax">${sw("--c2")}<span>Cá nhân</span><b>${usd0(T)}</b></button></div>
-      <div class="px"><span class="${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</span>${v.mode==="auto"&&v.key?`<button type="button" class="chip" id="ivRef">${pxBusy?"Đang lấy…":"↻ Cập nhật"}</button>`:""}</div></div>`;
+      <div class="px"><span class="${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</span>${v.mode==="auto"&&v.key?`<button type="button" class="chip" id="ivRef">${pxBusy?"Đang lấy…":"↻ Cập nhật"}</button>`:`<button type="button" class="chip" id="ivToSet">⚙ Cài giá</button>`}</div></div>`;
     h+=`<div class="grid2"><div class="card"><div class="chd"><h3>Giá trị cuối mỗi tháng</h3><span class="muted">tối đa 12 tháng</span></div><div class="ivlg"><span>${sw("--c1")}Roth IRA</span><span>${sw("--c2")}Cá nhân</span></div>${monthChart(v)}<p class="hint">Chạm vào cột để xem số. Phần tăng gồm cả tiền góp thêm, không chỉ lãi.</p></div>
       <div class="card"><div class="chd"><h3>Phân bổ</h3>${ivSegs("al",[["tk","Theo mã"],["acc","Tài khoản"]],ivAl)}</div>${ivDonut(ivAl)}</div></div>`;
-    h+=`<div class="card"><div class="chd"><h3>Giá cổ phiếu</h3></div>${ivSegs("mode",[["auto","Tự động"],["manual","Tự nhập"]],v.mode)}
-      ${v.mode==="auto"?`<label class="ivkey">Khoá Finnhub <span class="muted" style="font-weight:400">· miễn phí, dán 1 lần, máy kia tự nhận</span><input id="ivKey" value="${esc(v.key)}" placeholder="dán khoá vào đây" autocomplete="off" autocapitalize="off" spellcheck="false" class="mono"></label>
-      <p class="hint">Chưa có khoá? <a href="#" id="ivKeyHow">Cách lấy khoá (2 phút)</a>. Giá tự cập nhật mỗi phút khi trang này đang mở trong giờ thị trường (8:30 sáng đến 3:00 chiều giờ Central). Quỹ tương hỗ (kiểu FXAIX) không có giá tự động: bấm vào mã, chọn ✏️ Giá tự nhập.</p>`
-      :`<p class="hint">Bấm vào mã ở tab Roth IRA hoặc Cá nhân rồi chọn ✏️ Giá tự nhập. Mã chưa nhập giá thì dùng giá mua gần nhất.</p>`}</div>`;
   }
 
   else if(ivTab==="roth"){
@@ -280,9 +276,16 @@ function ivTip(g){
     if(el.id==="ivRef"){pxFetch(true);renderInv();return}
     if(el.id==="ivAllC"){ivAllC=!ivAllC;renderInv();return}
     if(el.id==="ivDue"){const d=rothDue();if(d){invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",date:today(),amt:+d.amt.toFixed(2),ty:d.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(d.amt)} cho năm ${d.y}`,()=>{invW(v=>{v.tx=v.tx.filter(t=>!(t.type==="contrib"&&t.date===today()&&Math.abs(n(t.amt)-d.amt)<0.01))});renderInv()});renderInv()}return}
-    if(el.id==="ivKeyHow"){keyHelp();return}
+    if(el.id==="ivToSet"){showMod("set");setTimeout(()=>{if(window.openSet)openSet("invSet")},50);return}
     if(el.dataset.ivnew){ivOpenTx(null,el.dataset.ivnew,el.dataset.acc);return}
     if(el.dataset.ivtx){const t=inv().tx.find(x=>x.id===el.dataset.ivtx);if(t)ivOpenTx(t);return}
+    if(el.dataset.ivren){const [a,old]=el.dataset.ivren.split("|");const r=await ivAskVal(`Đổi mã ${old} · ${ACC[a]}`,old,`Sửa mọi lần mua, bán, cổ tức của ${old} trong tài khoản ${ACC[a]} sang mã mới.`,false,"text");if(r===undefined)return;
+      const nw=String(r).trim().toUpperCase().replace(/\s+/g,"");if(!nw||nw===old)return;
+      if(book(a).lots[nw]&&!await ask(`Tài khoản ${ACC[a]} đã có mã ${nw}. Gộp ${old} vào ${nw}?`))return;
+      const bak=JSON.parse(JSON.stringify(inv().tx));
+      invW(v=>{v.tx=v.tx.map(t=>t.acc===a&&t.sym===old?{...t,sym:nw}:t);if(v.px[old]&&!v.px[nw])v.px[nw]=v.px[old];if(!v.tx.some(t=>t.sym===old))delete v.px[old]});
+      ivOpen.delete(a+old);ivOpen.add(a+nw);renderInv();pxFetch(true);
+      toast(`Đã đổi ${old} → ${nw}`,()=>{invW(v=>{v.tx=bak});renderInv()});return}
     if(el.dataset.ivpx){const s=el.dataset.ivpx,cur=n(inv().px[s]);const r=await ivAskVal(`Giá tự nhập · ${s}`,cur||pxOf(s)[0],"Dùng khi chọn Tự nhập, hoặc khi mã này không có giá tự động (vd. quỹ tương hỗ). Để trống để bỏ.",true);if(r===undefined)return;invW(v=>{if(r>0)v.px[s]=r;else delete v.px[s]});renderInv();return}
     if(el.dataset.ivcash){const a=el.dataset.ivcash,r=await ivAskVal(`Tiền mặt · ${ACC[a]}`,n(inv().cash[a]),"Số dư tiền mặt chưa đầu tư trong tài khoản (xem trên app của công ty môi giới).");if(r===undefined)return;invW(v=>{v.cash[a]=r||0});renderInv();return}
     if(el.dataset.ivlim){const y=+el.dataset.ivlim,r=await ivAskVal(`Giới hạn góp Roth năm ${y}`,rothLim(y),`Mặc định ${usd0(ROTH_LIM[y]||rothLim(y))}. Từ 50 tuổi được góp thêm (catch-up). Để trống để dùng mặc định.`,true);if(r===undefined)return;invW(v=>{if(r>0&&r!==ROTH_LIM[y])v.lim[y]=r;else delete v.lim[y]});renderInv();return}
@@ -291,8 +294,7 @@ function ivTip(g){
   box.addEventListener("mouseover",e=>{const g=e.target.closest&&e.target.closest(".ivcol");if(g&&matchMedia("(hover:hover)").matches)ivTip(g)});
   box.addEventListener("change",e=>{
     const id=e.target.id;
-    if(id==="ivKey"){const k=e.target.value.trim();invW(v=>{v.key=k});PXC._at=0;pxFetch(true);renderInv()}
-    else if(id==="ivRemOn")invW(v=>{v.rem.on=e.target.checked});
+    if(id==="ivRemOn")invW(v=>{v.rem.on=e.target.checked});
     else if(id==="ivRemAmt")invW(v=>{v.rem.amt=Math.max(0,n(e.target.value))});
     else if(id==="ivRemDay")invW(v=>{v.rem.day=Math.min(28,Math.max(1,Math.round(n(e.target.value))||1))});
     else return;
@@ -304,12 +306,13 @@ function keyHelp(){
 }
 
 /* ---- hộp nhập 1 số (giá, tiền mặt, giới hạn) ---- */
-function ivAskVal(title,val,hint,allowEmpty){
+function ivAskVal(title,val,hint,allowEmpty,kind){
   return new Promise(res=>{
-    const d=$("#ivValDlg"),f=$("#ivValForm");
-    $("#ivValTitle").textContent=title;$("#ivValHint").textContent=hint||"";f.val.value=val?+(+val).toFixed(4):"";
+    const d=$("#ivValDlg"),f=$("#ivValForm"),txt=kind==="text";
+    f.val.type=txt?"text":"number";f.val.inputMode=txt?"text":"decimal";f.val.classList.toggle("mono",txt);f.val.autocapitalize=txt?"characters":"off";
+    $("#ivValTitle").textContent=title;$("#ivValHint").textContent=hint||"";f.val.value=txt?(val||""):val?+(+val).toFixed(4):"";
     let done=false;
-    f.onsubmit=e=>{e.preventDefault();const s=f.val.value.trim();if(!s&&!allowEmpty&&s!=="0"){f.val.focus();return}done=true;d.close();res(s===""?0:Math.max(0,n(s)))};
+    f.onsubmit=e=>{e.preventDefault();const s=f.val.value.trim();if(!s&&!allowEmpty&&s!=="0"){f.val.focus();return}done=true;d.close();res(txt?s:s===""?0:Math.max(0,n(s)))};
     d.onclose=()=>{d.onclose=null;if(!done)res(undefined)};
     d.showModal();
   });
@@ -416,4 +419,26 @@ function ivForm(){
     }
     return r;
   };
+}
+
+/* ---- Cài đặt → Đầu tư: nguồn giá + khoá Finnhub ---- */
+function renderInvSet(){
+  const b=$("#invSetBody");if(!b)return;if(holdWhileTyping("invset",b,renderInvSet))return;
+  const v=inv();
+  b.innerHTML=`${ivSegs("mode",[["auto","Tự động"],["manual","Tự nhập"]],v.mode)}
+    ${v.mode==="auto"?`<label class="ivkey">Khoá Finnhub <span class="muted" style="font-weight:400">· miễn phí, dán 1 lần, máy kia tự nhận</span><input id="ivKey" value="${esc(v.key)}" placeholder="dán khoá vào đây" autocomplete="off" autocapitalize="off" spellcheck="false" class="mono"></label>
+    <p class="hint ${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</p>
+    <p class="hint">Chưa có khoá? <a href="#" id="ivKeyHow">Cách lấy khoá (2 phút)</a>. Giá tự cập nhật mỗi phút khi trang Đầu tư đang mở trong giờ thị trường (8:30 sáng đến 3:00 chiều giờ Central). Quỹ tương hỗ (kiểu FXAIX) không có giá tự động: ở trang Đầu tư bấm vào mã, chọn ✏️ Giá tự nhập.</p>`
+    :`<p class="hint">Ở trang Đầu tư bấm vào mã rồi chọn ✏️ Giá tự nhập. Mã chưa nhập giá thì dùng giá mua gần nhất.</p>`}`;
+  const s=$("#invSet .accs");if(s)s.textContent=v.mode==="manual"?"Tự nhập":v.key?"Tự động":"Chưa có khoá";
+}
+{
+  const c=$("#invSet");
+  c.addEventListener("click",e=>{
+    const el=e.target.closest("button,a");if(!el)return;
+    if(el.id==="ivKeyHow"){e.preventDefault();keyHelp();return}
+    if(el.classList.contains("ivseg")&&el.closest("[data-seg=mode]")){invW(v=>{v.mode=el.dataset.v});if(el.dataset.v==="auto")pxFetch(true);renderInvSet()}
+  });
+  c.addEventListener("change",e=>{if(e.target.id==="ivKey"){const k=e.target.value.trim();invW(v=>{v.key=k});PXC._at=0;pxErr="";pxFetch(true).then(renderInvSet);setTimeout(renderInvSet,0)}});
+  const rs=renderSet;renderSet=function(){const r=rs.apply(this,arguments);renderInvSet();return r};
 }

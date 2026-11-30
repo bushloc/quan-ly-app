@@ -17,7 +17,7 @@ nav.ivtabs button{flex:1 1 0;min-width:0;padding:8px 6px;white-space:nowrap}
 .ivseg{border:1px solid var(--line);background:var(--input);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:5px 11px;margin-left:-1px;min-height:32px}
 .ivseg:first-child{border-radius:10px 0 0 10px;margin-left:0}.ivseg:last-child{border-radius:0 10px 10px 0}
 .ivseg.on{background:var(--grad);border-color:transparent;color:#fff}
-.card>.ivsegs[data-seg="mode"]{display:flex;margin-bottom:4px}.card>.ivsegs[data-seg="mode"] .ivseg{flex:1;min-height:40px;font-size:14px}
+#invSetBody>.ivsegs{display:flex;margin-bottom:4px}#invSetBody>.ivsegs .ivseg{flex:1;min-height:40px;font-size:14px}
 
 .ivtodo{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--r);padding:10px 12px;margin-bottom:12px;box-shadow:var(--shadow)}
 .ivtodo .tdi{font-size:20px}.ivtodo>div{flex:1;font-size:14px}.ivtodo .muted{font-size:12px}

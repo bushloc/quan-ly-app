@@ -84,6 +84,7 @@ async function pxFetch(force){
   pxBusy=false;
   if(got)qlog("Giá đầu tư: cập nhật "+got+"/"+syms.length+" mã");
   if(!$("#mod-inv").classList.contains("hidden"))renderInv();
+  else if(got&&!$("#mod-home").classList.contains("hidden")&&typeof renderHome==="function")renderHome();
 }
 setInterval(()=>{if(document.visibilityState==="visible"&&!$("#mod-inv").classList.contains("hidden")&&mktOpen())pxFetch()},60e3);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!$("#mod-inv").classList.contains("hidden"))pxFetch()});
@@ -459,6 +460,7 @@ function ivForm(){
   const rh=renderHome;
   renderHome=function(){
     const r=rh.apply(this,arguments),d=rothDue(),box=$("#homeTodo");
+    try{homeInvCard()}catch(e){}
     if(d&&box){
       const ok=box.querySelector(".todo-ok");if(ok)ok.remove();
       box.insertAdjacentHTML("beforeend",`<button type="button" class="tdo warn" data-ivhome><i class="tdot"></i><b>Góp Roth ${usd0(d.amt)}</b><span class="s">tháng ${+today().slice(5,7)}</span><span class="tpay" role="button" tabindex="0" data-ivpay>Đã góp</span></button>`);
@@ -513,4 +515,21 @@ function renderInvRem(){
     setTimeout(renderInvRem,0);
   });
   const rs=renderSet;renderSet=function(){const r=rs.apply(this,arguments);renderInvRem();return r};
+}
+
+/* ---- Tổng quan: thẻ Đầu tư (kiểu A J chọn 30/11) ---- */
+function homeInvCard(){
+  const old=$("#homeInv");if(old)old.remove();
+  const v=inv();if(!v.tx.length&&!(n(v.cash.roth)+n(v.cash.tax)))return;
+  const R=acctVal("roth"),T=acctVal("tax"),tot=R+T,hs=[...holdings("roth"),...holdings("tax")],hasDay=hs.some(x=>x.day!=null),day=hs.reduce((a,x)=>a+(x.day||0),0),cash=cashOf("roth")+cashOf("tax");
+  const Y=+today().slice(0,4),rz=["roth","tax"].reduce((s,a)=>s+book(a).real.filter(r=>+r.sell.slice(0,4)===Y).reduce((x,r)=>x+r.proc-r.cost,0),0);
+  const ry=book("roth").contrib.filter(c=>+c.ty===Y).reduce((a,c)=>a+n(c.amt),0);
+  const gs=x=>(x>=0?"+":"−")+money(Math.abs(x)),gc=x=>x>=0?"pos":"neg";
+  const el=$("#homeHero");if(!el)return;
+  el.insertAdjacentHTML("afterend",`<button type="button" class="card hinv" id="homeInv"><div class="top"><span class="lb">📈 Đầu tư · 2 tài khoản</span><span class="go">Xem ›</span></div>
+   <div class="kv">${money(tot)}</div><div class="ch">${hasDay&&tot-day>0?`<span class="${gc(day)}">${day>=0?"▲":"▼"} ${gs(day).slice(1)} (${pct1(day/(tot-day)*100)}) hôm nay</span>`:`<span class="muted">${esc(pxTimeTxt())}</span>`}</div>
+   <div class="g3"><div><span>Roth IRA</span><b>${money(R)}</b></div><div><span>Cá nhân</span><b>${money(T)}</b></div><div><span>Tiền mặt</span><b class="${cash<0?"neg":""}">${money(cash)}</b></div></div>
+   <div class="ft"><span>Lời đã bán ${Y} <b class="${gc(rz)}">${gs(rz)}</b></span><span>Roth ${Y}: <b>${usd0(ry)}</b> / ${usd0(rothLim(Y))}</span></div></button>`);
+  $("#homeInv").onclick=()=>{ivTab="all";try{localStorage.setItem("ivTab","all")}catch(e){}showMod("inv");scrollTo(0,0)};
+  pxFetch();
 }

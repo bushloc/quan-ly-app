@@ -150,3 +150,15 @@ button.ivhold{cursor:pointer}
 #mod-inv .chd .row{display:flex;gap:6px}
 .ivmh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);padding:10px 0 4px;margin-top:4px;border-bottom:1px solid var(--line)}
 .ivmh+.lrow{border-top:0}
+/* thẻ Đầu tư ở Tổng quan */
+.hinv{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.hinv .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.hinv .lb{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hinv .go{font-size:12.5px;color:var(--accent);font-weight:600}
+.hinv .kv{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--money);text-shadow:var(--numglow);font-variant-numeric:tabular-nums}
+.hinv .ch{font-size:13px;margin-bottom:10px}
+.hinv .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hinv .g3>div{border:1px solid var(--line);border-radius:10px;padding:6px 9px;display:flex;flex-direction:column;min-width:0}
+.hinv .g3 span{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.hinv .g3 b{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hinv .ft{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted);margin-top:8px}

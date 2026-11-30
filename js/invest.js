@@ -423,7 +423,7 @@ function ivForm(){
     if(ty==="wd"&&amt>cashOf(acc)+(ivCur&&ivCur.type==="wd"?n(ivCur.amt):0)+0.005&&!await ask(`Tiền mặt trong ${ACC[acc]} chỉ còn ${money(cashOf(acc))}. Vẫn ghi rút ${money(amt)}?`))return;
     if(ty==="sell"){const have=(book(acc).lots[sym]||[]).reduce((a,l)=>a+l.sh,0)+(ivCur&&ivCur.type==="sell"&&ivCur.sym===sym&&ivCur.acc===acc?n(ivCur.sh):0);
       if(sh>have+1e-9&&!await ask(`Tài khoản ${ACC[acc]} chỉ đang giữ ${shF(have)} cổ ${sym}. Vẫn lưu?\n(Phần thiếu sẽ không có giá vốn: nên ghi lần mua trước.)`))return}
-    const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.at||Date.now(),cash:true};
+    const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.cash===true&&ivCur.at||Date.now(),cash:true}; // giao dịch ghi trước v1.9.66 (chưa tính tiền mặt): lưu lại là bắt đầu tính
     if(ty==="buy"||ty==="sell")Object.assign(rec,{sym,sh,px});
     if(ty==="contrib")Object.assign(rec,{amt,ty:+f.ty.value||+date.slice(0,4)});
     if(ty==="dep"||ty==="wd")Object.assign(rec,{amt});

@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/polish.css">
 <link rel="stylesheet" href="css/extras.css">
 <link rel="stylesheet" href="css/more.css">
+<link rel="stylesheet" href="css/invest.css">
 </head>
 <body>
 <div id="app">
@@ -26,6 +27,7 @@
   <button data-mod="home" class="on"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 10.2 12 3.6l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H15v-5.4H9v5.4H5.6A1.6 1.6 0 0 1 4 19z"/></svg></span><span class="lb">Tổng quan</span><span class="lbs">Tổng quan</span></button>
   <button data-mod="ebay"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3.6 7.6 12 3.4l8.4 4.2v8.8L12 20.6l-8.4-4.2z"/><path d="M3.6 7.6 12 11.8l8.4-4.2M12 11.8v8.8M7.8 5.5l8.4 4.2"/></svg></span><span class="lb">Bán hàng eBay</span><span class="lbs">eBay</span></button>
   <button data-mod="spend"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="3" y="6" width="18" height="14" rx="3.2"/><path d="M6.5 6V5a2 2 0 0 1 2-2h9M3 10.5h18M15.5 15.2h2"/></svg></span><span class="lb">Thu &amp; Chi</span><span class="lbs">Thu &amp; Chi</span></button>
+  <button data-mod="inv"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 20h18v-6.5l-4.5-3.8-4.5 3.6-4-3-5 3.7z"/><path d="M3 14l5-3.7 4 3 4.5-3.6L21 13.5M15.5 4H21v5.5"/></svg></span><span class="lb">Đầu tư</span><span class="lbs">Đầu tư</span></button>
   <button data-mod="work"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="12.6" r="8.4"/><path d="M12 8.2v4.6l3 1.9M10 2.6h4"/></svg></span><span class="lb">Giờ đi làm</span><span class="lbs">Giờ làm</span></button>
   <button data-mod="set"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle class="f" cx="15" cy="7" r="2.1"/><circle class="f" cx="9" cy="12" r="2.1"/><circle class="f" cx="17" cy="17" r="2.1"/></svg></span><span class="lb">Cài đặt & Sao lưu</span><span class="lbs">Cài đặt</span></button>
   <div class="foot">Dữ liệu tự lưu sau mỗi thay đổi.</div>
@@ -53,6 +55,8 @@
   </div>
   <div class="card hsec" id="homeYear"></div>
 </div>
+
+<div id="mod-inv" class="hidden"></div>
 
 <div id="mod-ebay" class="hidden">
 <h2 class="pg">Bán hàng eBay</h2>
@@ -318,6 +322,32 @@
   </form>
 </dialog>
 
+<dialog id="ivDlg">
+  <form id="ivForm" method="dialog" autocomplete="off">
+    <div class="dh"><h2 id="ivTitle">Thêm giao dịch</h2><button type="button" class="btn" data-close-dlg="ivDlg">✕</button></div>
+    <div class="db">
+      <div class="kindseg ivkind" role="radiogroup" aria-label="Loại"><label><input type="radio" name="type" value="buy" checked>Mua</label><label><input type="radio" name="type" value="sell">Bán</label><label><input type="radio" name="type" value="contrib">Góp Roth</label><label><input type="radio" name="type" value="div">Cổ tức</label></div>
+      <div class="kindseg ivkind iv-acc" role="radiogroup" aria-label="Tài khoản"><label><input type="radio" name="acc" value="roth">Roth IRA</label><label><input type="radio" name="acc" value="tax" checked>Cá nhân</label></div>
+      <div class="f2">
+        <label class="iv-sym" id="ivSymL">Mã<input name="sym" class="mono" placeholder="vd. VOO" autocapitalize="characters" spellcheck="false"></label>
+        <label id="ivDateL">Ngày<input name="date" type="date" required></label>
+        <label class="iv-shpx">Số cổ<input name="sh" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label class="iv-shpx">Giá mỗi cổ ($)<input name="px" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label class="iv-amt" id="ivAmtL">Số tiền ($)<input name="amt" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label class="iv-ty">Tính cho năm thuế<select name="ty"></select></label>
+      </div>
+      <div class="kindseg ivkind iv-dk" role="radiogroup" aria-label="Loại cổ tức"><label><input type="radio" name="dk" value="q" checked>Qualified</label><label><input type="radio" name="dk" value="o">Thường</label><label><input type="radio" name="dk" value="i">Lãi tiền mặt</label></div>
+      <div id="ivInfo" class="ivinfo hidden"></div>
+    </div>
+    <div class="df"><button type="button" class="btn danger" id="ivDel">Xoá</button><div class="row"><button type="button" class="btn" data-close-dlg="ivDlg">Huỷ</button><button class="btn primary">Lưu</button></div></div>
+  </form>
+</dialog>
+<dialog id="ivValDlg" class="ask">
+  <form id="ivValForm" method="dialog" autocomplete="off">
+    <div class="db"><b id="ivValTitle"></b><input name="val" type="number" step="any" min="0" inputmode="decimal" style="width:100%;margin:10px 0 6px"><p id="ivValHint" class="hint" style="margin:0"></p></div>
+    <div class="df"><span></span><div class="row"><button type="button" class="btn" data-close-dlg="ivValDlg">Huỷ</button><button class="btn primary">Lưu</button></div></div>
+  </form>
+</dialog>
 <dialog id="bgDlg">
   <form id="bgForm" method="dialog" autocomplete="off">
     <div class="dh"><h2>Ngân sách hàng tháng</h2><button type="button" class="btn" data-close-dlg="bgDlg">✕</button></div>
@@ -345,6 +375,7 @@
 <script src="js/polish.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/more.js"></script>
+<script src="js/invest.js"></script>
 <script src="js/boot.js"></script>
 </body>
 </html>

@@ -345,7 +345,7 @@ function recapHtml(mk){
 {
   const still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches,mob=()=>matchMedia("(max-width:760px)").matches;
   const side=$("#side"),pill=document.createElement("i");pill.className="tpill";side.appendChild(pill);
-  const MODS=["home","ebay","spend","work","set"],cur=()=>(($$("#side button.on")[0]||{}).dataset||{}).mod||"home";
+  const MODS=["home","ebay","spend","inv","work","set"],cur=()=>(($$("#side button.on")[0]||{}).dataset||{}).mod||"home";
   let pillOn=false;
   function movePill(){const b=$("#side button.on");if(!b||!mob()){pill.style.opacity=0;return}
     if(!pillOn){pill.style.transition="none";requestAnimationFrame(()=>pill.style.transition="")}pillOn=true;

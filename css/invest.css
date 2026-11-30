@@ -120,3 +120,12 @@ button.ivhold{cursor:pointer}
 .ivpick .chip small{font-weight:500;color:var(--muted);margin-left:2px}
 .ivpick .chip.on{border-color:var(--accent);background:var(--soft);color:var(--accent)}
 .ivpick .ivall{margin-top:8px}
+.ivhh{flex-wrap:wrap;row-gap:10px}
+.ivhh .ivtk{min-width:64px;height:38px;font-size:14px}
+.ivhh .rt b{font-size:16px}
+.ivstats{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ivstats>div{background:var(--soft);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;min-width:0}
+.ivstats span{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.ivstats b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivstats em{font-style:normal;font-size:11px;color:var(--muted)}.ivstats em.pos{color:var(--ok)}.ivstats em.neg{color:var(--bad)}
+.ivremon{display:flex!important;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:14px;color:var(--text)}

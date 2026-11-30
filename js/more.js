@@ -275,7 +275,7 @@ $("#wkCheck").addEventListener("click",e=>{const r=e.target.closest("[data-pay]"
 (()=>{
   const box=$("#mod-set");if(!box)return;
   const cards=[...box.querySelectorAll(":scope>.card")],ttl=c=>(c.querySelector("h3")||{}).textContent||"";
-  const G=[["Lương & chi tiêu",["Lương","Chi cố định","Thẻ tín dụng"]],["eBay",["Phí eBay"]],["Đầu tư",["Giá cổ phiếu"]],["Dữ liệu",["Đồng bộ","Sao lưu"]],["Ứng dụng",["Giao diện","Số trên biểu tượng"]]];
+  const G=[["Lương & chi tiêu",["Lương","Chi cố định","Thẻ tín dụng"]],["eBay",["Phí eBay"]],["Đầu tư",["Giá cổ phiếu","Nhắc góp Roth"]],["Dữ liệu",["Đồng bộ","Sao lưu"]],["Ứng dụng",["Giao diện","Số trên biểu tượng"]]];
   const used=new Set(),anchor=$("#appVer");
   for(const [g,ks] of G){
     const hd=document.createElement("div");hd.className="setgrp";hd.textContent=g;

@@ -124,10 +124,12 @@ function holdCard(h,acc){
 }
 const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">tự cộng khi bán, trừ khi mua/rút · chạm để sửa</div></div><div class="rt"><b class="${cashOf(acc)<0?"neg":""}">${money(cashOf(acc))}</b></div></div></button>`;
 
-function monthChart(v){
-  const ks=Object.keys(v.snap).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort().slice(-12);
+function monthChart(v,lr,lt){
+  const sn={...v.snap},cm=mKey(new Date());
+  if(lr>0||lt>0)sn[cm]={r:lr,t:lt}; // tháng này luôn dùng số hiện tại, không đợi bản lưu 30 phút
+  const ks=Object.keys(sn).filter(k=>/^\d{4}-\d{2}$/.test(k)).sort().slice(-12);
   if(!ks.length)return `<p class="muted ivempty">Biểu đồ bắt đầu ghi từ tháng này. Mỗi tháng app lưu giá trị cuối tháng của 2 tài khoản.</p>`;
-  const R=ks.map(k=>n(v.snap[k].r)),T=ks.map(k=>n(v.snap[k].t)),mx0=Math.max(...ks.map((k,i)=>R[i]+T[i]),1);
+  const R=ks.map(k=>n(sn[k].r)),T=ks.map(k=>n(sn[k].t)),mx0=Math.max(...ks.map((k,i)=>R[i]+T[i]),1);
   const step=[1e3,2e3,5e3,1e4,2e4,25e3,5e4,1e5,2e5,5e5,1e6].find(s=>mx0/s<=4)||1e6,max=Math.ceil(mx0/step)*step;
   const W=320,H=170,top=8,bot=20,left=36,cw=(W-left)/Math.max(ks.length,6),bw=Math.min(18,cw-6),y=v=>top+(H-top-bot)*(1-v/max);
   let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Giá trị cuối mỗi tháng">`;
@@ -213,7 +215,7 @@ function renderInv(){
       <div class="ivstats ivhs"><div><span>Vốn bỏ vào</span><b>${money(gIn)}</b></div><div><span>Lời đã bán</span><b class="${gc(zY)}">${gs(zY)}</b><em>năm ${Y}${Math.abs(zA-zY)>0.005?" · tất cả "+gs(zA):""}</em></div><div><span>Hôm nay</span><b class="${hasDay?gc(dayCh):""}">${hasDay?gs(dayCh):"—"}</b>${hasDay&&tot-dayCh>0?`<em class="${gc(dayCh)}">${pct1(dayCh/(tot-dayCh)*100)}</em>`:""}</div></div>
       <div class="split"><button type="button" data-ivgo="roth"><span class="sn">${sw("--c1")}Roth IRA</span><b>${money(R)}</b><small class="${gc(rY)}">đã bán ${gs(rY)}</small></button><button type="button" data-ivgo="tax"><span class="sn">${sw("--c2")}Cá nhân</span><b>${money(T)}</b><small class="${gc(tY)}">đã bán ${gs(tY)}</small></button></div>
       <div class="px"><span class="${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</span>${v.mode==="auto"&&v.key?`<button type="button" class="chip" id="ivRef">${pxBusy?"Đang lấy…":"↻ Cập nhật"}</button>`:`<button type="button" class="chip" id="ivToSet">⚙ Cài giá</button>`}</div></div>`;
-    h+=`<div class="grid2"><div class="card"><div class="chd"><h3>Giá trị cuối mỗi tháng</h3><span class="muted">tối đa 12 tháng</span></div><div class="ivlg"><span>${sw("--c1")}Roth IRA</span><span>${sw("--c2")}Cá nhân</span></div>${monthChart(v)}<p class="hint">Chạm vào cột để xem số. Phần tăng gồm cả tiền góp thêm, không chỉ lãi.</p></div>
+    h+=`<div class="grid2"><div class="card"><div class="chd"><h3>Giá trị cuối mỗi tháng</h3><span class="muted">tối đa 12 tháng</span></div><div class="ivlg"><span>${sw("--c1")}Roth IRA</span><span>${sw("--c2")}Cá nhân</span></div>${monthChart(v,R,T)}<p class="hint">Chạm vào cột để xem số. Phần tăng gồm cả tiền góp thêm, không chỉ lãi.</p></div>
       <div class="card"><div class="chd"><h3>Phân bổ</h3>${ivSegs("al",[["tk","Theo mã"],["acc","Tài khoản"]],ivAl)}</div>${ivDonut(ivAl)}</div></div>`;
   }
 

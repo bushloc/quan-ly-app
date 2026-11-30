@@ -118,7 +118,7 @@ function holdCard(h,acc){
   const src=h.src==="tay"?" (tự nhập)":h.src==="mua"?" (giá mua gần nhất)":"";
   const srcT=h.src==="tay"?"tự nhập":h.src==="mua"?"giá mua gần nhất":h.day!=null&&PXC[h.sym]&&PXC[h.sym].pc>0?pct1((h.px/PXC[h.sym].pc-1)*100)+" hôm nay":"";
   return `<div class="ivhold ${open?"open":""}" data-k="${esc(acc+h.sym)}"><button class="ivhh" type="button"><span class="ivtk">${esc(h.sym)}</span><div class="grow"></div><div class="rt"><b>${money(h.val)}</b><small class="${h.gain>=0?"pos":"neg"}">${h.gain>=0?"+":"−"}${money(Math.abs(h.gain))} (${h.cost>0?pct1(h.gain/h.cost*100):"—"})</small></div><span class="chev">›</span>
-    <div class="ivstats"><div><span>Số cổ</span><b>${shF(h.sh)}</b></div><div><span>Giá TB</span><b>${money(h.cost/h.sh)}</b></div><div><span>Giá hiện tại</span><b>${money(h.px)}</b>${srcT?`<em class="${h.src==="auto"?(h.day>=0?"pos":"neg"):""}">${srcT}</em>`:""}</div></div></button>
+    <div class="ivstats"><div><span>Shares</span><b>${shF(h.sh)}</b></div><div><span>Avg Cost</span><b>${money(h.cost/h.sh)}</b></div><div><span>Last Price</span><b>${money(h.px)}</b>${srcT?`<em class="${h.src==="auto"?(h.day>=0?"pos":"neg"):""}">${srcT}</em>`:""}</div></div></button>
   <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivsell="${acc}|${esc(h.sym)}">Bán</button><button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
 }
 const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">tự cộng khi bán, trừ khi mua/rút · chạm để sửa</div></div><div class="rt"><b class="${cashOf(acc)<0?"neg":""}">${money(cashOf(acc))}</b></div></div></button>`;
@@ -173,6 +173,19 @@ function rothDue(){
   return {amt:Math.min(n(rm.amt),room),y,room,full:Math.min(n(rm.amt),room)>=room-0.009};
 }
 
+/* lịch sử bán, gom theo tháng (yr: chỉ năm đó; lim: số tháng hiện trước khi bấm Xem hết) */
+function soldCard(acc,yr,lim){
+  const rl=book(acc).real.filter(r=>!yr||+r.sell.slice(0,4)===yr),sells={};for(const r of rl){const k=r.tx.id;(sells[k]=sells[k]||{t:r.tx,parts:[]}).parts.push(r)}
+  const sl=Object.values(sells).sort((a,b)=>a.t.date<b.t.date?1:a.t.date>b.t.date?-1:(b.t.at||0)-(a.t.at||0)),showT=acc==="tax";
+  if(lim&&!sl.length)return "";
+  const gOf=x=>x.parts.reduce((a,r)=>a+r.proc-r.cost,0),tot=sl.reduce((a,x)=>a+gOf(x),0);
+  const months=[];for(const x of sl){const m=x.t.date.slice(0,7);let g=months[months.length-1];if(!g||g.m!==m)months.push(g={m,xs:[]});g.xs.push(x)}
+  const shown=lim&&!ivAllS[acc]?months.slice(0,lim):months;
+  const row=({t,parts})=>{const g=gOf({parts}),L=parts.some(r=>r.lt),S_=parts.some(r=>!r.lt),miss=parts.some(r=>r.miss);
+    return `<button type="button" class="lrow ivrow" data-ivtx="${esc(t.id)}"><span class="ivtk">${esc(t.sym)}</span><div class="grow"><b>${shF(n(t.sh))} cổ · ${dmyS(t.date).slice(0,-5)}</b><div class="muted sm2">bán ${money(n(t.sh)*n(t.px))} · ${miss?`<span class="neg">chưa ghi lần mua, lời chưa đúng</span>`:`mua ${[...new Set(parts.map(r=>dmyS(r.buy)))].join(", ")}`}${showT&&!miss?` · ${L?`<span class="tag ivt-ok">Dài hạn</span> `:""}${S_?`<span class="tag ivt-warn">Ngắn hạn</span>`:""}`:""}</div></div><b class="nm ${g>=0?"pos":"neg"}">${sgn0(g)}</b></button>`};
+  return `<div class="card"><div class="chd"><h3>${yr?`Đã bán năm ${yr}`:"Lịch sử bán"}</h3>${sl.length?`<span>Lời <b class="${tot>=0?"pos":"neg"}">${sgn0(tot)}</b>${yr?"":" tất cả"}</span>`:`<button type="button" class="chip" data-ivnew="sell" data-acc="${acc}">+ Bán</button>`}</div>${sl.length?shown.map(g=>{const mt=g.xs.reduce((a,x)=>a+gOf(x),0);return `<div class="ivmh"><span>${mLabel(g.m)}</span><span>${g.xs.length} lần bán · <b class="${mt>=0?"pos":"neg"}">${sgn0(mt)}</b></span></div>${g.xs.map(row).join("")}`}).join("")+(lim&&months.length>lim?`<div class="lrow"><span class="grow"></span><button type="button" class="chip" data-ivalls="${acc}">${ivAllS[acc]?"Thu gọn":`Xem hết ${months.length} tháng`}</button></div>`:""):`<p class="muted ivempty">${yr?`Năm ${yr} chưa bán gì.`:"Chưa bán gì."}</p>`}</div>`;
+}
+let ivAllS={};
 function renderInv(){
   const box=$("#mod-inv");if(!box||box.classList.contains("hidden"))return;
   if(holdWhileTyping("inv",box,renderInv))return;
@@ -223,15 +236,16 @@ function renderInv(){
     h+=`<div class="card"><div class="chd"><h3>Các lần góp</h3><button type="button" class="chip" data-ivnew="contrib">+ Góp</button></div>
       ${cl.length?sh.map(c=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(c.id)}"><div class="grow"><b>${c.sum?"Tổng cả năm":dmyS(c.date)}</b></div><span class="ivy ${+c.ty<+c.date.slice(0,4)?"prev":""}">năm thuế ${+c.ty}</span><b class="nm">${money(n(c.amt))}</b></button>`).join("")+(cl.length>5?`<div class="lrow"><span class="muted grow">${ivAllC?"":`+ ${cl.length-5} lần góp khác`}</span><button type="button" class="chip" id="ivAllC">${ivAllC?"Thu gọn":"Xem hết"}</button></div>`:""):`<p class="muted ivempty">Chưa ghi lần góp nào.</p>`}
       <p class="hint">Từ 1/1 đến 15/4 có thể góp cho năm trước: chọn năm thuế khi ghi.</p></div>`;
-    h+=`<div class="chd ivsech"><h3>Đang giữ trong Roth</h3><button type="button" class="chip" data-ivnew="buy" data-acc="roth">+ Mua</button></div>${rh.map(x=>holdCard(x,"roth")).join("")}${cashRow("roth")}${movesHtml("roth")}
+    h+=`<div class="chd ivsech"><h3>Đang giữ trong Roth</h3><button type="button" class="chip" data-ivnew="buy" data-acc="roth">+ Mua</button></div>${rh.map(x=>holdCard(x,"roth")).join("")}${cashRow("roth")}${soldCard("roth",0,3)}${movesHtml("roth")}
       <p class="hint">Trong Roth không cần theo dõi ngắn hạn/dài hạn vì bán không bị tính thuế.</p>`;
   }
 
   else if(ivTab==="tax"){
     const cost=th.reduce((a,x)=>a+x.cost,0),hv=th.reduce((a,x)=>a+x.val,0);
-    h+=`<div class="card sum ivsum"><div>Giá trị<b>${usd0(T)}</b></div><div>Vốn bỏ ra<b>${usd0(cost)}</b></div><div>Lãi chưa bán<b class="${hv-cost>=0?"pos":"neg"}">${sgn0(hv-cost)}</b></div></div>
+    const rzY=book("tax").real.filter(r=>+r.sell.slice(0,4)===Y).reduce((a,r)=>a+r.proc-r.cost,0);
+    h+=`<div class="card sum ivsum"><div>Giá trị<b>${usd0(T)}</b></div><div>Lời đã bán ${Y}<b class="${rzY>=0?"pos":"neg"}">${sgn0(rzY)}</b></div><div>Lãi chưa bán<b class="${hv-cost>=0?"pos":"neg"}">${sgn0(hv-cost)}</b></div></div>
       <div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
-      ${th.map(x=>holdCard(x,"tax")).join("")}${cashRow("tax")}${movesHtml("tax")}
+      ${th.map(x=>holdCard(x,"tax")).join("")}${cashRow("tax")}${soldCard("tax",0,3)}${movesHtml("tax")}
       <p class="hint">Chạm vào mã để xem từng lần mua. Giữ trên 1 năm là <b>dài hạn</b>, thuế lãi thấp hơn nhiều so với <b>ngắn hạn</b>. Bán thì trừ lô mua sớm nhất trước (FIFO).</p>`;
   }
 
@@ -248,10 +262,7 @@ function renderInv(){
       <div class="tx"><span>Lãi tiền mặt</span><b>${money(it)}</b><small>tính như lương</small></div></div>
       <div class="ivnet"><span>Tổng lãi/lỗ đã bán sau khi bù trừ</span><b class="${cl(stg+ltg)}">${fx(stg+ltg)}</b></div>
       ${stg+ltg<-3000?`<p class="hint">Lỗ ròng chỉ trừ vào thu nhập tối đa $3,000 mỗi năm, phần còn lại chuyển sang năm sau.</p>`:""}</div>`;
-    const sells={};for(const r of rl){const k=r.tx.id;(sells[k]=sells[k]||{t:r.tx,parts:[]}).parts.push(r)}
-    const sl=Object.values(sells).sort((a,b)=>a.t.date<b.t.date?1:-1);
-    h+=`<div class="card"><div class="chd"><h3>Đã bán trong năm</h3><button type="button" class="chip" data-ivnew="sell" data-acc="tax">+ Bán</button></div>${sl.length?sl.map(({t,parts})=>{const g=parts.reduce((a,r)=>a+r.proc-r.cost,0),L=parts.some(r=>r.lt),S_=parts.some(r=>!r.lt),miss=parts.some(r=>r.miss);
-      return `<button type="button" class="lrow ivrow" data-ivtx="${esc(t.id)}"><span class="ivtk">${esc(t.sym)}</span><div class="grow"><b>${shF(n(t.sh))} cổ · bán ${dmyS(t.date)}</b><div class="muted sm2">${miss?`<span class="neg">thiếu lần mua · </span>`:`mua ${[...new Set(parts.map(r=>dmyS(r.buy)))].join(", ")} · `}${L?`<span class="tag ivt-ok">Dài hạn</span> `:""}${S_?`<span class="tag ivt-warn">Ngắn hạn</span>`:""}</div></div><b class="nm ${g>=0?"pos":"neg"}">${sgn0(g)}</b></button>`}).join(""):`<p class="muted ivempty">Năm ${ivTY} chưa bán gì.</p>`}</div>`;
+    h+=soldCard("tax",ivTY);
     const dl=[...dv].sort((a,b)=>a.date<b.date?1:-1);
     h+=`<div class="card"><div class="chd"><h3>Cổ tức và lãi đã nhận</h3><button type="button" class="chip" data-ivnew="div" data-acc="tax">+ Thêm</button></div>${dl.length?dl.slice(0,ivAllC?999:6).map(d=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(d.id)}"><span class="ivtk">${esc(d.sym||"$")}</span><div class="grow"><b>${dmyS(d.date)}</b><div class="muted sm2">${{q:"Cổ tức qualified",o:"Cổ tức thường",i:"Lãi tiền mặt"}[d.dk]||"Cổ tức"}</div></div><b class="nm">${money(n(d.amt))}</b></button>`).join("")+(dl.length>6?`<div class="lrow"><span class="grow"></span><button type="button" class="chip" id="ivAllC">${ivAllC?"Thu gọn":"Xem hết"}</button></div>`:""):`<p class="muted ivempty">Chưa ghi cổ tức nào năm ${ivTY}.</p>`}</div>`;
     if(ivTY===Y){ // gợi ý: lô ngắn hạn đang lãi sắp thành dài hạn
@@ -288,6 +299,7 @@ function ivTip(g){
       else if(k==="mode"){invW(v=>{v.mode=val});if(val==="auto")pxFetch(true)}
       renderInv();return}
     if(el.id==="ivRef"){pxFetch(true);renderInv();return}
+    if(el.dataset.ivalls){const a=el.dataset.ivalls;ivAllS[a]=!ivAllS[a];renderInv();return}
     if(el.id==="ivAllC"){ivAllC=!ivAllC;renderInv();return}
     if(el.id==="ivDue"){const d=rothDue();if(d){invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",cash:true,date:today(),amt:+d.amt.toFixed(2),ty:d.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(d.amt)} cho năm ${d.y}`,()=>{invW(v=>{v.tx=v.tx.filter(t=>!(t.type==="contrib"&&t.date===today()&&Math.abs(n(t.amt)-d.amt)<0.01))});renderInv()});renderInv()}return}
     if(el.id==="ivToSet"){showMod("set");setTimeout(()=>{if(window.openSet)openSet("invSet")},50);return}

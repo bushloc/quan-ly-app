@@ -114,3 +114,9 @@ button.ivhold{cursor:pointer}
 .ivsech{margin:18px 4px 8px}.ivsech h3{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
 #ivDlg .ivkind input{position:absolute;opacity:0;width:0;height:0}#ivDlg .ivkind label{position:relative;text-align:center;line-height:1.2}
 .ivyact{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12.5px}.ivyact a{color:var(--muted)}
+.ivpick{margin:0 0 12px}.ivpl{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.ivpc{display:flex;flex-wrap:wrap;gap:6px}
+.ivpick .chip{border:1px solid var(--line);background:var(--input);color:var(--text);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
+.ivpick .chip small{font-weight:500;color:var(--muted);margin-left:2px}
+.ivpick .chip.on{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.ivpick .ivall{margin-top:8px}

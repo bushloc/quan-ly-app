@@ -111,7 +111,7 @@ function holdCard(h,acc){
     return `<button type="button" class="ivlot" data-ivtx="${esc(l.id)}"><div><b>${shF(l.sh)} cổ × ${money(l.px)}</b><div class="d">mua ${dmyS(l.date)}${showT&&!isL?" · dài hạn từ "+dmyS(L):""}</div></div><div class="r"><b class="${g>=0?"pos":"neg"}">${sgn0(g)}</b>${tag?`<div>${tag}</div>`:""}</div></button>`}).join("");
   const src=h.src==="tay"?" (tự nhập)":h.src==="mua"?" (giá mua gần nhất)":"";
   return `<div class="ivhold ${open?"open":""}" data-k="${esc(acc+h.sym)}"><button class="ivhh" type="button"><span class="ivtk">${esc(h.sym)}</span><div class="grow"><b>${esc(h.sym)}</b><div class="muted sm2">${shF(h.sh)} cổ · giá TB ${money(h.cost/h.sh)} · giá ${money(h.px)}${src}</div></div><div class="rt"><b>${usd0(h.val)}</b><small class="${h.gain>=0?"pos":"neg"}">${sgn0(h.gain)} (${h.cost>0?pct1(h.gain/h.cost*100):"—"})</small></div><span class="chev">›</span></button>
-  <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
+  <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivsell="${acc}|${esc(h.sym)}">Bán</button><button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
 }
 const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">chạm để sửa số dư</div></div><div class="rt"><b>${usd0(n(inv().cash[acc]))}</b></div></div></button>`;
 
@@ -280,6 +280,7 @@ function ivTip(g){
     if(el.id==="ivToSet"){showMod("set");setTimeout(()=>{if(window.openSet)openSet("invSet")},50);return}
     if(el.dataset.ivnew){ivOpenTx(null,el.dataset.ivnew,el.dataset.acc);return}
     if(el.dataset.ivtx){const t=inv().tx.find(x=>x.id===el.dataset.ivtx);if(t)ivOpenTx(t);return}
+    if(el.dataset.ivsell){const [a,sy]=el.dataset.ivsell.split("|");ivOpenTx(null,"sell",a);const f=$("#ivForm");f.sym.value=sy;const p=pxOf(sy)[0];if(p>0)f.px.value=+p.toFixed(4);ivForm();return}
     if(el.dataset.ivren){const [a,old]=el.dataset.ivren.split("|");const r=await ivAskVal(`Đổi mã ${old} · ${ACC[a]}`,old,`Sửa mọi lần mua, bán, cổ tức của ${old} trong tài khoản ${ACC[a]} sang mã mới.`,false,"text");if(r===undefined)return;
       const nw=String(r).trim().toUpperCase().replace(/\s+/g,"");if(!nw||nw===old)return;
       if(book(a).lots[nw]&&!await ask(`Tài khoản ${ACC[a]} đã có mã ${nw}. Gộp ${old} vào ${nw}?`))return;
@@ -363,12 +364,27 @@ function ivForm(){
       s+=` · tiền bán <b>${money(sh*px)}</b> · lãi ước tính <b class="${g>=0?"pos":"neg"}">${sgn0(g)}</b>`+(acc==="tax"?` (dài hạn ${sgn0(lt)}, ngắn hạn ${sgn0(st)})`:"")+(sh>have+1e-9?` <span class="neg">· bán nhiều hơn số đang giữ</span>`:"")}}
   else if(ty==="contrib"){const y=+f.ty.value||+d.slice(0,4),got=book("roth").contrib.filter(c=>+c.ty===y&&(!ivCur||c.id!==ivCur.id)).reduce((a,c)=>a+n(c.amt),0),room=rothLim(y)-got,a=n(f.amt.value);
     s=`Năm ${y} đã góp ${money(got)} / ${usd0(rothLim(y))}`+(a>room+0.009?` · <span class="neg">vượt giới hạn ${money(a-room)}</span>`:` · còn ${money(Math.max(0,room-a))} sau lần này`)}
+  // chọn nhanh mã đang có + bán hết
+  const hs=holdings(acc),pk=$("#ivPick");
+  if(ty!=="contrib"&&hs.length){const cur=hs.find(h=>h.sym===sym);
+    pk.innerHTML=`<div class="ivpl">${ty==="sell"?"Chọn mã đang có":"Mã đang có"}</div><div class="ivpc">${hs.map(h=>`<button type="button" class="chip ${h.sym===sym?"on":""}" data-pick="${esc(h.sym)}">${esc(h.sym)} <small>${shF(h.sh)}</small></button>`).join("")}</div>`+
+      (ty==="sell"&&cur?`<button type="button" class="chip ivall ${Math.abs(n(f.sh.value)-cur.sh)<1e-9?"on":""}" data-allsh="${cur.sh}">Bán hết ${shF(cur.sh)} cổ</button>`:"");
+    pk.classList.remove("hidden")}
+  else{pk.innerHTML="";pk.classList.add("hidden")}
   $("#ivInfo").innerHTML=s;$("#ivInfo").classList.toggle("hidden",!s);
 }
 {
   const f=$("#ivForm");
   f.addEventListener("input",e=>{if(e.target.name==="date")ivTyOpts(+f.ty.value);ivForm()});
   f.addEventListener("change",()=>ivForm());
+  $("#ivPick").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.pick){const sym=b.dataset.pick,ty=f.querySelector("[name=type]:checked").value;f.sym.value=sym;
+      if(ty==="sell"&&!n(f.px.value)){const p=pxOf(sym)[0];if(p>0)f.px.value=+p.toFixed(4)}
+      if(ty==="sell"&&n(f.sh.value)>0){const acc=f.querySelector("[name=acc]:checked").value,h=holdings(acc).find(x=>x.sym===sym);if(h&&n(f.sh.value)>h.sh)f.sh.value=""}}
+    else if(b.dataset.allsh)f.sh.value=+(+b.dataset.allsh).toFixed(6);
+    ivForm();
+  });
   f.sym.addEventListener("blur",()=>{f.sym.value=f.sym.value.trim().toUpperCase()});
   f.onsubmit=async e=>{
     e.preventDefault();

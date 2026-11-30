@@ -113,3 +113,4 @@ button.ivhold{cursor:pointer}
 }
 .ivsech{margin:18px 4px 8px}.ivsech h3{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
 #ivDlg .ivkind input{position:absolute;opacity:0;width:0;height:0}#ivDlg .ivkind label{position:relative;text-align:center;line-height:1.2}
+.ivyact{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12.5px}.ivyact a{color:var(--muted)}

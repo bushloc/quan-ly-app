@@ -188,26 +188,27 @@ function renderInv(){
   }
 
   else if(ivTab==="roth"){
-    const bk=book("roth"),ct=bk.contrib,yrs=new Set(ct.map(c=>+c.ty));yrs.add(Y);if(t<=Y+"-04-15")yrs.add(Y-1);
+    const bk=book("roth"),ct=bk.contrib,yrs=new Set(ct.map(c=>+c.ty));yrs.add(Y);yrs.add(Y-1);
     const ys=[...yrs].sort((a,b)=>b-a).slice(0,4);if(!ivRY||!ys.includes(ivRY))ivRY=t<=Y+"-04-15"&&ct.filter(c=>+c.ty===Y-1).reduce((a,c)=>a+n(c.amt),0)<rothLim(Y-1)&&ct.some(c=>+c.ty===Y-1)?Y-1:Y;
     const got=ct.filter(c=>+c.ty===ivRY).reduce((a,c)=>a+n(c.amt),0),lim=rothLim(ivRY),p=Math.min(100,got/lim*100),dl=(ivRY+1)+"-04-15";
     const note=got>=lim-0.009?(got>lim+0.009?`<span class="neg">⚠ Góp dư ${money(got-lim)} so với giới hạn, cần rút phần dư trước hạn khai thuế</span>`:"✓ Đã góp đủ"):t>dl?`Đã hết hạn góp cho năm ${ivRY} (15/4/${ivRY+1})`:`Còn được góp <b>${money(lim-got)}</b> · hạn chót <b>15/4/${ivRY+1}</b>`;
     h+=`<div class="card"><div class="chd"><h3>Tiền góp theo năm thuế</h3>${ivSegs("ry",ys.map(y=>[y,y]),ivRY)}</div>
-      <div class="ivrbig"><b>${usd0(got)}</b><span>/ ${usd0(lim)} giới hạn năm ${ivRY}</span></div>
+      <div class="ivrbig"><b>${money(got)}</b><span>/ ${usd0(lim)} giới hạn năm ${ivRY}</span></div>
       <div class="ivprog ${got>=lim-0.009?"full":""}"><i style="width:${p}%"></i></div>
-      <div class="ivmeta"><span>${note}</span><span>${p.toFixed(0)}% · <a href="#" data-ivlim="${ivRY}">sửa giới hạn</a></span></div></div>`;
+      <div class="ivmeta"><span>${note}</span><span>${p.toFixed(0)}%</span></div>
+      <div class="ivyact"><button type="button" class="chip" data-ivyset="${ivRY}">✏️ Điền tổng năm ${ivRY}</button><a href="#" data-ivlim="${ivRY}">sửa giới hạn</a></div></div>`;
     const prin=ct.reduce((a,c)=>a+n(c.amt),0),earn=R-prin,y0=ct.length?Math.min(...ct.map(c=>+c.ty)):Y;
     if(R>0||prin>0){const a=Math.max(0,Math.min(prin,R)),b=Math.max(0,earn);
-      h+=`<div class="card"><div class="chd"><h3>Gốc và lãi trong Roth</h3><span><b>${usd0(R)}</b></span></div>
+      h+=`<div class="card"><div class="chd"><h3>Gốc và lãi trong Roth</h3><span><b>${money(R)}</b></span></div>
       ${a+b>0?`<div class="ivstack">${a>0?`<i style="flex:${a};--g:var(--c1)"></i>`:""}${b>0?`<i style="flex:${b};--g:var(--c3)"></i>`:""}</div>`:""}
-      <div class="lrow"><i class="gdot" style="--g:var(--c1)"></i><div class="grow"><b>Tiền gốc đã góp</b><div class="muted sm2">Rút ra lúc nào cũng được, không thuế không phạt</div></div><b class="nm">${usd0(prin)}</b></div>
-      <div class="lrow"><i class="gdot" style="--g:var(--c3)"></i><div class="grow"><b>Tiền ${earn>=0?"lãi":"lỗ"}</b><div class="muted sm2">${earn>=0?`Rút không thuế khi đủ 59½ tuổi và Roth đủ 5 năm (từ 1/1/${y0+5})`:"Giá trị đang thấp hơn tiền đã góp"}</div></div><b class="nm ${earn>=0?"pos":"neg"}">${sgn0(earn)}</b></div></div>`}
+      <div class="lrow"><i class="gdot" style="--g:var(--c1)"></i><div class="grow"><b>Tiền gốc đã góp</b><div class="muted sm2">Rút ra lúc nào cũng được, không thuế không phạt</div></div><b class="nm">${money(prin)}</b></div>
+      <div class="lrow"><i class="gdot" style="--g:var(--c3)"></i><div class="grow"><b>Tiền ${earn>=0?"lãi":"lỗ"}</b><div class="muted sm2">${earn>=0?`Rút không thuế khi đủ 59½ tuổi và Roth đủ 5 năm (từ 1/1/${y0+5})`:"Giá trị đang thấp hơn tiền đã góp"}</div></div><b class="nm ${earn>=0?"pos":"neg"}">${earn>=0?"+":"−"}${money(Math.abs(earn))}</b></div></div>`}
     h+=`<div class="card"><div class="chd"><h3>Nhắc góp hàng tháng</h3><label class="ivsw2"><input type="checkbox" id="ivRemOn" ${v.rem.on?"checked":""}><span></span></label></div>
       <div class="f2 ivrem"><label>Số tiền ($)<input id="ivRemAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${n(v.rem.amt)||""}"></label><label>Nhắc từ ngày<input id="ivRemDay" type="number" min="1" max="28" inputmode="numeric" value="${n(v.rem.day)||1}"></label></div>
       <p class="hint">${money(n(v.rem.amt))} × 12 = ${money(n(v.rem.amt)*12)}${Math.abs(n(v.rem.amt)*12-rothLim(Y))<0.01?" (đúng giới hạn năm "+Y+")":` · giới hạn năm ${Y} là ${usd0(rothLim(Y))}, góp đều mỗi tháng là ${money(rothLim(Y)/12)}`}. Nhắc hiện ở đầu tab Tổng và ở Tổng quan, tự tắt khi tháng đó đã góp hoặc năm đó đã đủ.</p></div>`;
     const cl=[...ct].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0)),sh=ivAllC?cl:cl.slice(0,5);
     h+=`<div class="card"><div class="chd"><h3>Các lần góp</h3><button type="button" class="chip" data-ivnew="contrib">+ Góp</button></div>
-      ${cl.length?sh.map(c=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(c.id)}"><div class="grow"><b>${dmyS(c.date)}</b></div><span class="ivy ${+c.ty<+c.date.slice(0,4)?"prev":""}">năm thuế ${+c.ty}</span><b class="nm">${money(n(c.amt))}</b></button>`).join("")+(cl.length>5?`<div class="lrow"><span class="muted grow">${ivAllC?"":`+ ${cl.length-5} lần góp khác`}</span><button type="button" class="chip" id="ivAllC">${ivAllC?"Thu gọn":"Xem hết"}</button></div>`:""):`<p class="muted ivempty">Chưa ghi lần góp nào.</p>`}
+      ${cl.length?sh.map(c=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(c.id)}"><div class="grow"><b>${c.sum?"Tổng cả năm":dmyS(c.date)}</b></div><span class="ivy ${+c.ty<+c.date.slice(0,4)?"prev":""}">năm thuế ${+c.ty}</span><b class="nm">${money(n(c.amt))}</b></button>`).join("")+(cl.length>5?`<div class="lrow"><span class="muted grow">${ivAllC?"":`+ ${cl.length-5} lần góp khác`}</span><button type="button" class="chip" id="ivAllC">${ivAllC?"Thu gọn":"Xem hết"}</button></div>`:""):`<p class="muted ivempty">Chưa ghi lần góp nào.</p>`}
       <p class="hint">Từ 1/1 đến 15/4 có thể góp cho năm trước: chọn năm thuế khi ghi.</p></div>`;
     h+=`<div class="chd ivsech"><h3>Đang giữ trong Roth</h3><button type="button" class="chip" data-ivnew="buy" data-acc="roth">+ Mua</button></div>${rh.map(x=>holdCard(x,"roth")).join("")}${cashRow("roth")}
       <p class="hint">Trong Roth không cần theo dõi ngắn hạn/dài hạn vì bán không bị tính thuế.</p>`;
@@ -288,6 +289,11 @@ function ivTip(g){
       toast(`Đã đổi ${old} → ${nw}`,()=>{invW(v=>{v.tx=bak});renderInv()});return}
     if(el.dataset.ivpx){const s=el.dataset.ivpx,cur=n(inv().px[s]);const r=await ivAskVal(`Giá tự nhập · ${s}`,cur||pxOf(s)[0],"Dùng khi chọn Tự nhập, hoặc khi mã này không có giá tự động (vd. quỹ tương hỗ). Để trống để bỏ.",true);if(r===undefined)return;invW(v=>{if(r>0)v.px[s]=r;else delete v.px[s]});renderInv();return}
     if(el.dataset.ivcash){const a=el.dataset.ivcash,r=await ivAskVal(`Tiền mặt · ${ACC[a]}`,n(inv().cash[a]),"Số dư tiền mặt chưa đầu tư trong tài khoản (xem trên app của công ty môi giới).");if(r===undefined)return;invW(v=>{v.cash[a]=r||0});renderInv();return}
+    if(el.dataset.ivyset){const y=+el.dataset.ivyset,old=book("roth").contrib.filter(c=>+c.ty===y),got=old.reduce((a,c)=>a+n(c.amt),0);
+      const r=await ivAskVal(`Tổng đã góp năm thuế ${y}`,got||"",`Nhập tổng số đã góp vào Roth cho năm thuế ${y} (xem mục Contributions trong app môi giới hoặc form 5498).${old.length>1?` ${old.length} lần góp đã ghi của năm này sẽ gộp thành 1 dòng.`:""}`,true);
+      if(r===undefined)return;const bak=JSON.parse(JSON.stringify(inv().tx));
+      invW(v=>{v.tx=v.tx.filter(t=>!(t.acc==="roth"&&t.type==="contrib"&&+t.ty===y));if(r>0)v.tx.push({id:uid(),acc:"roth",type:"contrib",date:old.length?old.map(c=>c.date).sort().pop():(y===+today().slice(0,4)?today():y+"-12-31"),amt:+(+r).toFixed(2),ty:y,sum:1,at:Date.now()})});
+      ivRY=y;renderInv();toast(r>0?`Năm ${y}: tổng góp ${money(r)}`:`Đã xoá tiền góp năm ${y}`,()=>{invW(v=>{v.tx=bak});renderInv()});return}
     if(el.dataset.ivlim){const y=+el.dataset.ivlim,r=await ivAskVal(`Giới hạn góp Roth năm ${y}`,rothLim(y),`Mặc định ${usd0(ROTH_LIM[y]||rothLim(y))}. Từ 50 tuổi được góp thêm (catch-up). Để trống để dùng mặc định.`,true);if(r===undefined)return;invW(v=>{if(r>0&&r!==ROTH_LIM[y])v.lim[y]=r;else delete v.lim[y]});renderInv();return}
     const hh=el.closest(".ivhh");if(hh&&el.classList.contains("ivhh")){const c=hh.closest(".ivhold"),k=c.dataset.k;c.classList.toggle("open");if(c.classList.contains("open"))ivOpen.add(k);else ivOpen.delete(k);return}
   });
@@ -334,9 +340,9 @@ function ivOpenTx(t,type,acc){
   ivForm();$("#ivDlg").showModal();
 }
 function ivTyOpts(sel){
-  const f=$("#ivForm"),d=f.date.value||today(),y=+d.slice(0,4),opts=[y];if(d.slice(5)<="04-15")opts.push(y-1);
+  const f=$("#ivForm"),d=f.date.value||today(),y=+d.slice(0,4),opts=[];for(let k=y;k>=Math.min(2018,y-8);k--)opts.push(k);
   if(sel&&!opts.includes(sel))opts.push(sel);
-  f.ty.innerHTML=opts.map(o=>`<option value="${o}">${o}${o<y?" (năm trước)":""}</option>`).join("");
+  f.ty.innerHTML=opts.map(o=>`<option value="${o}">${o}${o===y-1?" (năm trước)":""}</option>`).join("");
   f.ty.value=sel&&opts.includes(sel)?sel:y;
 }
 function ivForm(){

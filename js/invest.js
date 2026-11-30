@@ -184,11 +184,14 @@ function renderInv(){
     // vốn và lời/lỗ: Roth = giá trị − tiền đã góp (giống Fidelity); Cá nhân = giá trị cổ phiếu − giá vốn (tiền mặt không tính lời)
     const rPrin=book("roth").contrib.reduce((a,c)=>a+n(c.amt),0),rG=rPrin>0?R-rPrin:rh.reduce((a,x)=>a+x.gain,0),rIn=rPrin>0?rPrin:R-rG;
     const tCost=th.reduce((a,x)=>a+x.cost,0),tG=th.reduce((a,x)=>a+x.gain,0),tIn=tCost+n(v.cash.tax);
-    const gIn=rIn+tIn,gG=rG+tG,gc=x=>x>=0?"pos":"neg",gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
+    const gIn=rIn+tIn,gc=x=>x>=0?"pos":"neg",gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
+    // lời/lỗ ĐÃ BÁN (đã chốt), không tính mã đang giữ
+    const rz=a=>{const r=book(a).real;return [r.filter(x=>+x.sell.slice(0,4)===Y).reduce((s,x)=>s+x.proc-x.cost,0),r.reduce((s,x)=>s+x.proc-x.cost,0)]};
+    const [rY,rA]=rz("roth"),[tY,tA]=rz("tax"),zY=rY+tY,zA=rA+tA;
     h+=`<div class="card ivhero"><div class="lab">Tổng giá trị · 2 tài khoản</div><div class="big" data-count="${tot}">${money(tot)}</div>
       <div class="chg">${pt?`<span class="${gc(tot-pt)}">${gs(tot-pt)} (${pct1((tot-pt)/pt*100)})</span> <span class="muted">so với cuối tháng trước</span>`:""}</div>
-      <div class="ivstats ivhs"><div><span>Vốn bỏ vào</span><b>${money(gIn)}</b></div><div><span>Lời / lỗ</span><b class="${gc(gG)}">${gs(gG)}</b><em class="${gc(gG)}">${gIn>0?pct1(gG/gIn*100):""}</em></div><div><span>Hôm nay</span><b class="${hasDay?gc(dayCh):""}">${hasDay?gs(dayCh):"—"}</b>${hasDay&&tot-dayCh>0?`<em class="${gc(dayCh)}">${pct1(dayCh/(tot-dayCh)*100)}</em>`:""}</div></div>
-      <div class="split"><button type="button" data-ivgo="roth">${sw("--c1")}<span class="sl">Roth IRA<small class="${gc(rG)}">${gs(rG)}</small></span><b>${money(R)}</b></button><button type="button" data-ivgo="tax">${sw("--c2")}<span class="sl">Cá nhân<small class="${gc(tG)}">${gs(tG)}</small></span><b>${money(T)}</b></button></div>
+      <div class="ivstats ivhs"><div><span>Vốn bỏ vào</span><b>${money(gIn)}</b></div><div><span>Lời đã bán</span><b class="${gc(zY)}">${gs(zY)}</b><em>năm ${Y}${Math.abs(zA-zY)>0.005?" · tất cả "+gs(zA):""}</em></div><div><span>Hôm nay</span><b class="${hasDay?gc(dayCh):""}">${hasDay?gs(dayCh):"—"}</b>${hasDay&&tot-dayCh>0?`<em class="${gc(dayCh)}">${pct1(dayCh/(tot-dayCh)*100)}</em>`:""}</div></div>
+      <div class="split"><button type="button" data-ivgo="roth"><span class="sn">${sw("--c1")}Roth IRA</span><b>${money(R)}</b><small class="${gc(rY)}">đã bán ${gs(rY)}</small></button><button type="button" data-ivgo="tax"><span class="sn">${sw("--c2")}Cá nhân</span><b>${money(T)}</b><small class="${gc(tY)}">đã bán ${gs(tY)}</small></button></div>
       <div class="px"><span class="${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</span>${v.mode==="auto"&&v.key?`<button type="button" class="chip" id="ivRef">${pxBusy?"Đang lấy…":"↻ Cập nhật"}</button>`:`<button type="button" class="chip" id="ivToSet">⚙ Cài giá</button>`}</div></div>`;
     h+=`<div class="grid2"><div class="card"><div class="chd"><h3>Giá trị cuối mỗi tháng</h3><span class="muted">tối đa 12 tháng</span></div><div class="ivlg"><span>${sw("--c1")}Roth IRA</span><span>${sw("--c2")}Cá nhân</span></div>${monthChart(v)}<p class="hint">Chạm vào cột để xem số. Phần tăng gồm cả tiền góp thêm, không chỉ lãi.</p></div>
       <div class="card"><div class="chd"><h3>Phân bổ</h3>${ivSegs("al",[["tk","Theo mã"],["acc","Tài khoản"]],ivAl)}</div>${ivDonut(ivAl)}</div></div>`;

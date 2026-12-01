@@ -162,3 +162,47 @@ button.ivhold{cursor:pointer}
 .hinv .g3 span{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .hinv .g3 b{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hinv .ft{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted);margin-top:8px}
+/* v1.9.74: thiết kế lại — số lớn đầu tab, danh sách mã gọn, mục gập */
+.ivnh{text-align:center;padding:10px 4px 4px;margin-bottom:12px}
+.ivnh .nl{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ivnh .nv{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--money);text-shadow:var(--numglow);font-variant-numeric:tabular-nums;margin:4px 0 8px;overflow-wrap:anywhere}
+.ivnh .nd{display:inline-flex;gap:4px;align-items:center;font-size:14px;font-weight:700;padding:4px 12px;border-radius:99px;background:var(--soft)}
+.ivnh .nd span{font-weight:600;opacity:.85}
+.ivnh .npx{display:flex;justify-content:center;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.ivref{border:1px solid var(--line);background:var(--input);color:var(--text);border-radius:99px;width:28px;height:28px;font:inherit;font-size:14px;cursor:pointer;padding:0;line-height:1}
+.ivnh .nc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ivnh .nc>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:left;display:flex;flex-direction:column;min-width:0}
+.ivnh .nc span{font-size:11.5px;color:var(--muted);font-weight:600}
+.ivnh .nc b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivtodo{justify-content:space-between;padding:7px 8px 7px 12px;font-size:13.5px}
+#mod-inv .ivtodo .chip.on{background:var(--grad);color:#fff;border-color:transparent;min-height:34px}
+.ivacs{padding:2px 14px 12px}
+.ivac{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;padding:11px 0;cursor:pointer}
+.ivac>i{width:10px;height:10px;border-radius:3px;flex:none}
+.ivac b{font-size:15px}.ivac .av{font-size:17px;font-variant-numeric:tabular-nums}
+.ivac small,.ivhh small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+#mod-inv small.pos{color:var(--ok)}#mod-inv small.neg{color:var(--bad)}
+.ivacs .fr,.ivfold .fr{color:var(--muted);font-size:13px;font-weight:500}
+.ivbar{display:flex;gap:2px;height:14px;border-radius:99px;overflow:hidden;margin-top:4px}
+.ivbar i{display:block;height:100%;min-width:3px}
+.ivbar.sm{height:8px;margin-top:12px}
+.ivleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.ivleg span{display:flex;align-items:center;gap:5px}.ivleg i{width:9px;height:9px;border-radius:3px;flex:none}
+.ivleg b{color:var(--text)}.ivleg em{font-style:normal;font-size:12px}
+.ivfold{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;color:inherit;font:inherit;font-weight:600;margin-bottom:12px;cursor:pointer;text-align:left}
+.ivfold i{display:inline-block;font-style:normal;transition:transform .2s}.ivfold.open i{transform:rotate(90deg)}
+.ivfold.open{margin-bottom:8px}
+.ivlist{padding:0 14px}
+.ivlist .ivhold{background:none;border:0;border-radius:0;box-shadow:none;margin:0;border-bottom:1px solid var(--line)}
+.ivlist .ivhh{padding:12px 0;flex-wrap:nowrap;gap:12px}
+.ivlist .ivhh .ivtk{min-width:62px;height:36px;font-size:14px;letter-spacing:.05em;border-radius:10px}
+.ivlist .ivhh .grow>b{font-size:15px}
+.ivlist .ivhh .rt b{font-size:16px}
+.ivlist .ivhh .rt small{font-weight:600}
+.ivlist .ivcash .ivtk{background:var(--soft);color:var(--accent);box-shadow:none}
+.ivlist .ivlots{border-top:0;padding:0 0 12px}
+.ivlist .ivstats{margin-bottom:4px}
+.ivlist .ivhold.open{background:transparent}
+@media(max-width:380px){.ivnh .nv{font-size:40px}}
+@media(max-width:760px){#mod-inv{padding-bottom:72px}}
+.ivlist .ivlsum .chip{margin-left:0}.ivlt{flex:1 1 100%;display:flex;gap:12px}

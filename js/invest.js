@@ -116,13 +116,30 @@ function holdCard(h,acc){
   const rows=h.lots.map(l=>{const g=l.sh*(h.px-l.px),isL=isLT(l.date,today_);if(isL)lt+=g;else st+=g;
     const L=ltFrom(l.date),tag=!showT?"":isL?`<span class="tag ivt-ok">Dài hạn</span>`:`<span class="tag ivt-warn">Ngắn hạn · còn ${ivDays(today_,L)} ngày</span>`;
     return `<button type="button" class="ivlot" data-ivtx="${esc(l.id)}"><div><b>${shF(l.sh)} cổ × ${money(l.px)}</b><div class="d">mua ${dmyS(l.date)}${showT&&!isL?" · dài hạn từ "+dmyS(L):""}</div></div><div class="r"><b class="${g>=0?"pos":"neg"}">${sgn0(g)}</b>${tag?`<div>${tag}</div>`:""}</div></button>`}).join("");
-  const src=h.src==="tay"?" (tự nhập)":h.src==="mua"?" (giá mua gần nhất)":"";
-  const srcT=h.src==="tay"?"tự nhập":h.src==="mua"?"giá mua gần nhất":h.day!=null&&PXC[h.sym]&&PXC[h.sym].pc>0?pct1((h.px/PXC[h.sym].pc-1)*100)+" hôm nay":"";
-  return `<div class="ivhold ${open?"open":""}" data-k="${esc(acc+h.sym)}"><button class="ivhh" type="button"><span class="ivtk">${esc(h.sym)}</span><div class="grow"></div><div class="rt"><b>${money(h.val)}</b><small class="${h.gain>=0?"pos":"neg"}">${h.gain>=0?"+":"−"}${money(Math.abs(h.gain))} (${h.cost>0?pct1(h.gain/h.cost*100):"—"})</small></div><span class="chev">›</span>
-    <div class="ivstats"><div><span>Shares</span><b>${shF(h.sh)}</b></div><div><span>Avg Cost</span><b>${money(h.cost/h.sh)}</b></div><div><span>Last Price</span><b>${money(h.px)}</b>${srcT?`<em class="${h.src==="auto"?(h.day>=0?"pos":"neg"):""}">${srcT}</em>`:""}</div></div></button>
-  <div class="ivlots">${rows}<div class="ivlsum">${showT?`<span>Lãi dài hạn <b class="${lt>=0?"pos":"neg"}">${sgn0(lt)}</b></span><span>Lãi ngắn hạn <b class="${st>=0?"pos":"neg"}">${sgn0(st)}</b></span>`:"<span>Bấm vào lần mua để sửa</span>"}<button type="button" class="chip" data-ivsell="${acc}|${esc(h.sym)}">Bán</button><button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá tự nhập${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
+  const srcT=h.src==="tay"?" · tự nhập":h.src==="mua"?" · giá mua":"";
+  const gc=x=>x>=0?"pos":"neg";
+  return `<div class="ivhold ${open?"open":""}" data-k="${esc(acc+h.sym)}"><button class="ivhh" type="button"><span class="ivtk">${esc(h.sym)}</span><div class="grow"><b>${shF(h.sh)} cổ</b><small>× ${money(h.px)}${srcT}</small></div><div class="rt"><b>${money(h.val)}</b><small class="${gc(h.gain)}">${h.gain>=0?"+":"−"}${money(Math.abs(h.gain))} · ${h.cost>0?pct1(h.gain/h.cost*100):"—"}</small></div></button>
+  <div class="ivlots"><div class="ivstats"><div><span>Avg Cost</span><b>${money(h.cost/h.sh)}</b></div><div><span>Hôm nay</span><b class="${h.day!=null?gc(h.day):""}">${h.day!=null?(h.day>=0?"+":"−")+money(Math.abs(h.day)):"—"}</b></div><div><span>Vốn</span><b>${money(h.cost)}</b></div></div>${rows}<div class="ivlsum">${showT?`<div class="ivlt"><span>Dài hạn <b class="${gc(lt)}">${sgn0(lt)}</b></span><span>Ngắn hạn <b class="${gc(st)}">${sgn0(st)}</b></span></div>`:""}<button type="button" class="chip" data-ivsell="${acc}|${esc(h.sym)}">Bán</button><button type="button" class="chip" data-ivren="${acc}|${esc(h.sym)}">✏️ Đổi mã</button><button type="button" class="chip" data-ivpx="${esc(h.sym)}">✏️ Giá${n(inv().px[h.sym])>0?": "+money(n(inv().px[h.sym])):""}</button></div></div></div>`;
 }
-const cashRow=acc=>`<button type="button" class="ivhold ivcash" data-ivcash="${acc}"><div class="ivhh"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><div class="muted sm2">tự cộng khi bán, trừ khi mua/rút · chạm để sửa</div></div><div class="rt"><b class="${cashOf(acc)<0?"neg":""}">${money(cashOf(acc))}</b></div></div></button>`;
+const cashRow=acc=>`<button type="button" class="ivhh ivcash" data-ivcash="${acc}"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><small>chạm để sửa</small></div><div class="rt"><b class="${cashOf(acc)<0?"neg":""}">${money(cashOf(acc))}</b></div></button>`;
+/* danh sách mã + tiền mặt gọn trong 1 thẻ */
+const holdList=(hs,acc)=>`<div class="card ivlist">${hs.map(x=>holdCard(x,acc)).join("")}${cashRow(acc)}</div>`;
+/* số lớn đầu tab */
+function ivHero(lab,val,hs,chips){
+  const has=hs.some(x=>x.day!=null),day=hs.reduce((a,x)=>a+(x.day||0),0),base=val-day;
+  return `<div class="ivnh"><div class="nl">${lab}</div><div class="nv" data-count="${val}">${money(val)}</div>
+    ${has?`<div class="nd ${day>=0?"pos":"neg"}">${day>=0?"▲":"▼"} ${money(Math.abs(day))} <span>(${base>0?pct1(day/base*100):"—"}) hôm nay</span></div>`:""}
+    <div class="npx"><span class="${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</span>${inv().mode==="auto"&&inv().key?`<button type="button" class="ivref" id="ivRef">${pxBusy?"…":"↻"}</button>`:`<button type="button" class="ivref" id="ivToSet">⚙</button>`}</div>
+    ${chips?`<div class="nc">${chips.map(([l,v,c])=>`<div><span>${l}</span><b class="${c||""}">${v}</b></div>`).join("")}</div>`:""}</div>`;
+}
+/* dòng gập/mở */
+const ivFold=new Set();
+const foldRow=(k,title,right,body)=>{const o=ivFold.has(k);return `<button type="button" class="ivfold ${o?"open":""}" data-ivfold="${k}"><span>${title}</span><span class="fr">${right} <i>›</i></span></button>${o?`<div class="ivfb">${body}</div>`:""}`};
+/* phân bổ: 1 thanh màu */
+function ivBar(mode){
+  const d=allocData(mode),tot=d.reduce((a,b)=>a+b[1],0);if(!tot)return `<p class="muted ivempty">Chưa có gì để chia.</p>`;
+  return `<div class="ivbar">${d.map(([nm,v],i)=>`<i style="flex:${v};background:var(${C4[i]||"--muted"})"></i>`).join("")}</div><div class="ivleg">${d.map(([nm,v],i)=>`<span><i style="background:var(${C4[i]||"--muted"})"></i>${esc(nm)} <b>${Math.round(v/tot*100)}%</b> <em>${usd0(v)}</em></span>`).join("")}</div>`;
+}
 
 function monthChart(v,lr,lt){
   const sn={...v.snap},cm=mKey(new Date());
@@ -151,7 +168,7 @@ function allocData(mode){
   if(mode==="acc")return [["Roth IRA",acctVal("roth")],["Cá nhân",acctVal("tax")]].filter(x=>x[1]>0);
   const m={};for(const h of [...r,...t])m[h.sym]=(m[h.sym]||0)+h.val;
   let a=Object.entries(m).sort((x,y)=>y[1]-x[1]);const cash=n(c.roth)+n(c.tax);
-  if(a.length>4||(a.length===4&&cash>0)){const top=a.slice(0,3),rest=a.slice(3).reduce((s,x)=>s+x[1],0)+cash;return [...top,["Khác ("+a.slice(3).map(x=>x[0]).join(", ")+(cash>0?", tiền":"")+")",rest]]}
+  if(a.length>4||(a.length===4&&cash>0)){const top=a.slice(0,3),rest=a.slice(3).reduce((s,x)=>s+x[1],0)+cash;return [...top,["Khác",rest]]}
   if(cash>0)a.push(["Tiền mặt",cash]);
   return a.filter(x=>x[1]>0);
 }
@@ -189,6 +206,9 @@ function soldCard(acc,yr,lim){
   return `<div class="card"><div class="chd"><h3>${yr?`Đã bán năm ${yr}`:"Lịch sử bán"}</h3>${sl.length?`<span>Lời <b class="${tot>=0?"pos":"neg"}">${sgn0(tot)}</b>${yr?"":" tất cả"}</span>`:`<button type="button" class="chip" data-ivnew="sell" data-acc="${acc}">+ Bán</button>`}</div>${sl.length?shown.map(g=>{const mt=g.xs.reduce((a,x)=>a+gOf(x),0);return `<div class="ivmh"><span>${mLabel(g.m)}</span><span>${g.xs.length} lần bán · <b class="${mt>=0?"pos":"neg"}">${sgn0(mt)}</b></span></div>${g.xs.map(row).join("")}`}).join("")+(lim&&months.length>lim?`<div class="lrow"><span class="grow"></span><button type="button" class="chip" data-ivalls="${acc}">${ivAllS[acc]?"Thu gọn":`Xem hết ${months.length} tháng`}</button></div>`:""):`<p class="muted ivempty">${yr?`Năm ${yr} chưa bán gì.`:"Chưa bán gì."}</p>`}</div>`;
 }
 let ivAllS={};
+function soldFold(acc){const rl=book(acc).real;if(!rl.length)return "";const k=new Set(rl.map(r=>r.tx.id)).size,g=rl.reduce((a,r)=>a+r.proc-r.cost,0);
+  return foldRow("sold-"+acc,"🧾 Lịch sử bán",`${k} lần · <b class="${g>=0?"pos":"neg"}">${sgn0(g)}</b>`,soldCard(acc,0,3))}
+function moveFold(acc){const m=cashMoves(acc);if(!m.length)return "";return foldRow("mv-"+acc,"🏦 Nạp / rút tiền",m.length?m.length+" lần":"",m.length?movesHtml(acc):`<div class="card"><div class="chd"><h3>Nạp / rút tiền</h3><span class="row"><button type="button" class="chip" data-ivnew="dep" data-acc="${acc}">+ Nạp</button><button type="button" class="chip" data-ivnew="wd" data-acc="${acc}">− Rút</button></span></div><p class="muted ivempty">Chưa có lần nạp/rút nào.</p></div>`)}
 function renderInv(){
   const box=$("#mod-inv");if(!box||box.classList.contains("hidden"))return;
   if(holdWhileTyping("inv",box,renderInv))return;
@@ -199,57 +219,49 @@ function renderInv(){
   let h=`<h2 class="pg">Đầu tư</h2><nav class="subnav ivtabs" id="ivTabs">${[["all","Tổng"],["roth","Roth IRA"],["tax","Cá nhân"],["year","Thuế"]].map(([k,l])=>`<button type="button" data-ivt="${k}" class="${ivTab===k?"on":""}">${l}</button>`).join("")}</nav>`;
 
   if(ivTab==="all"){
-    const due=rothDue();
-    if(due)h+=`<div class="ivtodo"><span class="tdi">🔔</span><div><b>Góp Roth tháng ${+t.slice(5,7)} · ${money(due.amt)}</b><div class="muted">${due.full?`Góp xong là đủ ${usd0(rothLim(due.y))} năm ${due.y}`:`Năm ${due.y} còn được góp ${money(due.room)}`}</div></div><button type="button" class="btn primary ivmini" id="ivDue">Đã góp</button></div>`;
-    if(empty)h+=`<div class="card ivwel"><b>Bắt đầu</b><p class="muted">Ghi lại các lần mua cổ phiếu/ETF và các lần góp Roth. App tự tính giá trị, lãi/lỗ, ngắn hạn/dài hạn và tóm tắt thuế.</p><div class="row"><button type="button" class="btn primary" data-ivnew="buy">+ Ghi lần mua</button><button type="button" class="btn" data-ivnew="contrib">+ Ghi lần góp Roth</button></div></div>`;
-    const dayCh=[...rh,...th].reduce((a,x)=>a+(x.day||0),0),hasDay=[...rh,...th].some(x=>x.day!=null);
-    // vốn và lời/lỗ: Roth = giá trị − tiền đã góp (giống Fidelity); Cá nhân = giá trị cổ phiếu − giá vốn (tiền mặt không tính lời)
+    const due=rothDue(),gc=x=>x>=0?"pos":"neg",gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
+    // vốn: Roth = tiền đã góp (giống Fidelity); Cá nhân = giá vốn cổ phiếu + tiền mặt
     const rPrin=rothPrin(),rG=rPrin>0?R-rPrin:rh.reduce((a,x)=>a+x.gain,0),rIn=rPrin>0?rPrin:R-rG;
-    const tCost=th.reduce((a,x)=>a+x.cost,0),tG=th.reduce((a,x)=>a+x.gain,0),tIn=tCost+Math.max(0,cashOf("tax"));
-    const gIn=rIn+tIn,gc=x=>x>=0?"pos":"neg",gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
+    const tIn=th.reduce((a,x)=>a+x.cost,0)+Math.max(0,cashOf("tax")),gIn=rIn+tIn;
     // lời/lỗ ĐÃ BÁN (đã chốt), không tính mã đang giữ
-    const rz=a=>{const r=book(a).real;return [r.filter(x=>+x.sell.slice(0,4)===Y).reduce((s,x)=>s+x.proc-x.cost,0),r.reduce((s,x)=>s+x.proc-x.cost,0)]};
-    const [rY,rA]=rz("roth"),[tY,tA]=rz("tax"),zY=rY+tY,zA=rA+tA;
-    h+=`<div class="card ivhero"><div class="lab">Tổng giá trị · 2 tài khoản</div><div class="big" data-count="${tot}">${money(tot)}</div>
-      <div class="chg">${pt?`<span class="${gc(tot-pt)}">${gs(tot-pt)} (${pct1((tot-pt)/pt*100)})</span> <span class="muted">so với cuối tháng trước</span>`:""}</div>
-      <div class="ivstats ivhs"><div><span>Vốn bỏ vào</span><b>${money(gIn)}</b></div><div><span>Lời đã bán</span><b class="${gc(zY)}">${gs(zY)}</b><em>năm ${Y}${Math.abs(zA-zY)>0.005?" · tất cả "+gs(zA):""}</em></div><div><span>Hôm nay</span><b class="${hasDay?gc(dayCh):""}">${hasDay?gs(dayCh):"—"}</b>${hasDay&&tot-dayCh>0?`<em class="${gc(dayCh)}">${pct1(dayCh/(tot-dayCh)*100)}</em>`:""}</div></div>
-      <div class="split"><button type="button" data-ivgo="roth"><span class="sn">${sw("--c1")}Roth IRA</span><b>${money(R)}</b><small class="${gc(rY)}">đã bán ${gs(rY)}</small></button><button type="button" data-ivgo="tax"><span class="sn">${sw("--c2")}Cá nhân</span><b>${money(T)}</b><small class="${gc(tY)}">đã bán ${gs(tY)}</small></button></div>
-      <div class="px"><span class="${pxErr?"neg":""}">${pxErr?"⚠ "+esc(pxErr):esc(pxTimeTxt())}</span>${v.mode==="auto"&&v.key?`<button type="button" class="chip" id="ivRef">${pxBusy?"Đang lấy…":"↻ Cập nhật"}</button>`:`<button type="button" class="chip" id="ivToSet">⚙ Cài giá</button>`}</div></div>`;
-    h+=`<div class="grid2"><div class="card"><div class="chd"><h3>Giá trị cuối mỗi tháng</h3><span class="muted">tối đa 12 tháng</span></div><div class="ivlg"><span>${sw("--c1")}Roth IRA</span><span>${sw("--c2")}Cá nhân</span></div>${monthChart(v,R,T)}<p class="hint">Chạm vào cột để xem số. Phần tăng gồm cả tiền góp thêm, không chỉ lãi.</p></div>
-      <div class="card"><div class="chd"><h3>Phân bổ</h3>${ivSegs("al",[["tk","Theo mã"],["acc","Tài khoản"]],ivAl)}</div>${ivDonut(ivAl)}</div></div>`;
+    const zY=["roth","tax"].reduce((s,a)=>s+book(a).real.filter(x=>+x.sell.slice(0,4)===Y).reduce((q,x)=>q+x.proc-x.cost,0),0);
+    h+=ivHero("Tổng tài sản · 2 tài khoản",tot,[...rh,...th],empty?null:[["Vốn bỏ vào",money(gIn)],["Lời đã bán "+Y,gs(zY),gc(zY)]]);
+    if(due)h+=`<div class="ivtodo"><span>🔔 Góp Roth tháng ${+t.slice(5,7)} · <b>${money(due.amt)}</b></span><button type="button" class="chip on" id="ivDue">Đã góp</button></div>`;
+    if(empty)h+=`<div class="card ivwel"><b>Bắt đầu</b><p class="muted">Ghi lại các lần mua cổ phiếu/ETF và các lần góp Roth. App tự tính giá trị, lãi/lỗ, ngắn hạn/dài hạn và tóm tắt thuế.</p><div class="row"><button type="button" class="btn primary" data-ivnew="buy">+ Ghi lần mua</button><button type="button" class="btn" data-ivnew="contrib">+ Ghi lần góp Roth</button></div></div>`;
+    else{
+      const dOf=hs=>hs.some(x=>x.day!=null)?hs.reduce((a,x)=>a+(x.day||0),0):null;
+      h+=`<div class="card ivacs">${[["roth","Roth IRA",R,dOf(rh),"--c1"],["tax","Cá nhân",T,dOf(th),"--c2"]].map(([k,l,v,d,c])=>`<button type="button" class="ivac" data-ivgo="${k}"><i style="background:var(${c})"></i><div class="grow"><b>${l}</b>${d!=null?`<small class="${gc(d)}">${gs(d)} hôm nay</small>`:""}</div><b class="av">${money(v)}</b><span class="fr">›</span></button>`).join("")}
+        ${tot>0?`<div class="ivbar sm"><i style="flex:${Math.max(0,R)};background:var(--c1)"></i><i style="flex:${Math.max(0,T)};background:var(--c2)"></i></div>`:""}</div>`;
+      h+=`<div class="card"><div class="chd"><h3>Phân bổ</h3>${ivSegs("al",[["tk","Theo mã"],["acc","Tài khoản"]],ivAl)}</div>${ivBar(ivAl)}</div>`;
+      const nM=Object.keys(v.snap).filter(k=>/^\d{4}-\d{2}$/.test(k)).length||1;
+      h+=foldRow("chart","📊 Giá trị theo tháng",nM+" tháng",`<div class="card"><div class="ivlg"><span>${sw("--c1")}Roth IRA</span><span>${sw("--c2")}Cá nhân</span></div>${monthChart(v,R,T)}<p class="hint">Chạm vào cột để xem số. Phần tăng gồm cả tiền góp thêm.</p></div>`);
+    }
   }
 
   else if(ivTab==="roth"){
     const bk=book("roth"),ct=bk.contrib,yrs=new Set(ct.map(c=>+c.ty));yrs.add(Y);yrs.add(Y-1);
     const ys=[...yrs].sort((a,b)=>b-a).slice(0,4);if(!ivRY||!ys.includes(ivRY))ivRY=t<=Y+"-04-15"&&ct.filter(c=>+c.ty===Y-1).reduce((a,c)=>a+n(c.amt),0)<rothLim(Y-1)&&ct.some(c=>+c.ty===Y-1)?Y-1:Y;
     const got=ct.filter(c=>+c.ty===ivRY).reduce((a,c)=>a+n(c.amt),0),lim=rothLim(ivRY),p=Math.min(100,got/lim*100),dl=(ivRY+1)+"-04-15";
-    const note=got>=lim-0.009?(got>lim+0.009?`<span class="neg">⚠ Góp dư ${money(got-lim)} so với giới hạn, cần rút phần dư trước hạn khai thuế</span>`:"✓ Đã góp đủ"):t>dl?`Đã hết hạn góp cho năm ${ivRY} (15/4/${ivRY+1})`:`Còn được góp <b>${money(lim-got)}</b> · hạn chót <b>15/4/${ivRY+1}</b>`;
-    h+=`<div class="card"><div class="chd"><h3>Tiền góp theo năm thuế</h3>${ivSegs("ry",ys.map(y=>[y,y]),ivRY)}</div>
-      <div class="ivrbig"><b>${money(got)}</b><span>/ ${usd0(lim)} giới hạn năm ${ivRY}</span></div>
+    const prin=rothPrin(),earn=R-prin;
+    h+=ivHero("Roth IRA",R,rh,[["Tiền gốc",money(prin)],["Tiền "+(earn>=0?"lãi":"lỗ"),(earn>=0?"+":"−")+money(Math.abs(earn)),earn>=0?"pos":"neg"]]);
+    const note=got>=lim-0.009?(got>lim+0.009?`<span class="neg">⚠ Góp dư ${money(got-lim)}, cần rút phần dư trước hạn khai thuế</span>`:"✓ Đã góp đủ"):t>dl?`Đã hết hạn góp cho năm ${ivRY}`:`Còn được góp <b>${money(lim-got)}</b> · hạn 15/4/${ivRY+1}`;
+    h+=`<div class="card"><div class="chd"><h3>Góp năm ${ivRY}</h3>${ivSegs("ry",ys.map(y=>[y,y]),ivRY)}</div>
+      <div class="ivrbig"><b>${money(got)}</b><span>/ ${usd0(lim)}</span></div>
       <div class="ivprog ${got>=lim-0.009?"full":""}"><i style="width:${p}%"></i></div>
-      <div class="ivmeta"><span>${note}</span><span>${p.toFixed(0)}%</span></div>
-      <div class="ivyact"><button type="button" class="chip" data-ivyset="${ivRY}">✏️ Điền tổng năm ${ivRY}</button><a href="#" data-ivlim="${ivRY}">sửa giới hạn</a></div></div>`;
-    const prin=rothPrin(),earn=R-prin,y0=ct.length?Math.min(...ct.map(c=>+c.ty)):Y;
-    if(R>0||prin>0){const a=Math.max(0,Math.min(prin,R)),b=Math.max(0,earn);
-      h+=`<div class="card"><div class="chd"><h3>Gốc và lãi trong Roth</h3><span><b>${money(R)}</b></span></div>
-      ${a+b>0?`<div class="ivstack">${a>0?`<i style="flex:${a};--g:var(--c1)"></i>`:""}${b>0?`<i style="flex:${b};--g:var(--c3)"></i>`:""}</div>`:""}
-      <div class="lrow"><i class="gdot" style="--g:var(--c1)"></i><div class="grow"><b>Tiền gốc đã góp</b><div class="muted sm2">Rút ra lúc nào cũng được, không thuế không phạt</div></div><b class="nm">${money(prin)}</b></div>
-      <div class="lrow"><i class="gdot" style="--g:var(--c3)"></i><div class="grow"><b>Tiền ${earn>=0?"lãi":"lỗ"}</b><div class="muted sm2">${earn>=0?`Rút không thuế khi đủ 59½ tuổi và Roth đủ 5 năm (từ 1/1/${y0+5})`:"Giá trị đang thấp hơn tiền đã góp"}</div></div><b class="nm ${earn>=0?"pos":"neg"}">${earn>=0?"+":"−"}${money(Math.abs(earn))}</b></div></div>`}
-    const cl=[...ct].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0)),sh=ivAllC?cl:cl.slice(0,5);
-    h+=`<div class="card"><div class="chd"><h3>Các lần góp</h3><button type="button" class="chip" data-ivnew="contrib">+ Góp</button></div>
-      ${cl.length?sh.map(c=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(c.id)}"><div class="grow"><b>${c.sum?"Tổng cả năm":dmyS(c.date)}</b></div><span class="ivy ${+c.ty<+c.date.slice(0,4)?"prev":""}">năm thuế ${+c.ty}</span><b class="nm">${money(n(c.amt))}</b></button>`).join("")+(cl.length>5?`<div class="lrow"><span class="muted grow">${ivAllC?"":`+ ${cl.length-5} lần góp khác`}</span><button type="button" class="chip" id="ivAllC">${ivAllC?"Thu gọn":"Xem hết"}</button></div>`:""):`<p class="muted ivempty">Chưa ghi lần góp nào.</p>`}
-      <p class="hint">Từ 1/1 đến 15/4 có thể góp cho năm trước: chọn năm thuế khi ghi.</p></div>`;
-    h+=`<div class="chd ivsech"><h3>Đang giữ trong Roth</h3><button type="button" class="chip" data-ivnew="buy" data-acc="roth">+ Mua</button></div>${rh.map(x=>holdCard(x,"roth")).join("")}${cashRow("roth")}${soldCard("roth",0,3)}${movesHtml("roth")}
-      <p class="hint">Trong Roth không cần theo dõi ngắn hạn/dài hạn vì bán không bị tính thuế.</p>`;
+      <div class="ivmeta"><span>${note}</span></div>
+      <div class="ivyact"><button type="button" class="chip" data-ivyset="${ivRY}">✏️ Điền tổng năm</button><a href="#" data-ivlim="${ivRY}">sửa giới hạn</a></div></div>`;
+    h+=`<div class="chd ivsech"><h3>Đang giữ</h3><button type="button" class="chip" data-ivnew="buy" data-acc="roth">+ Mua</button></div>${holdList(rh,"roth")}`;
+    const cl=[...ct].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0));
+    h+=foldRow("contrib","💵 Các lần góp",cl.length+" lần",`<div class="card"><div class="chd"><h3>Các lần góp</h3><button type="button" class="chip" data-ivnew="contrib">+ Góp</button></div>${cl.length?cl.map(c=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(c.id)}"><div class="grow"><b>${c.sum?"Tổng cả năm":dmyS(c.date)}</b></div><span class="ivy ${+c.ty<+c.date.slice(0,4)?"prev":""}">năm thuế ${+c.ty}</span><b class="nm">${money(n(c.amt))}</b></button>`).join(""):`<p class="muted ivempty">Chưa ghi lần góp nào.</p>`}</div>`);
+    h+=soldFold("roth")+moveFold("roth");
   }
 
   else if(ivTab==="tax"){
     const cost=th.reduce((a,x)=>a+x.cost,0),hv=th.reduce((a,x)=>a+x.val,0);
     const rzY=book("tax").real.filter(r=>+r.sell.slice(0,4)===Y).reduce((a,r)=>a+r.proc-r.cost,0);
-    h+=`<div class="card sum ivsum"><div>Giá trị<b>${usd0(T)}</b></div><div>Lời đã bán ${Y}<b class="${rzY>=0?"pos":"neg"}">${sgn0(rzY)}</b></div><div>Lãi chưa bán<b class="${hv-cost>=0?"pos":"neg"}">${sgn0(hv-cost)}</b></div></div>
-      <div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
-      ${th.map(x=>holdCard(x,"tax")).join("")}${cashRow("tax")}${soldCard("tax",0,3)}${movesHtml("tax")}
-      <p class="hint">Chạm vào mã để xem từng lần mua. Giữ trên 1 năm là <b>dài hạn</b>, thuế lãi thấp hơn nhiều so với <b>ngắn hạn</b>. Bán thì trừ lô mua sớm nhất trước (FIFO).</p>`;
+    h+=ivHero("Tài khoản cá nhân",T,th,[["Lãi chưa bán",sgn0(hv-cost),hv-cost>=0?"pos":"neg"],["Lời đã bán "+Y,sgn0(rzY),rzY>=0?"pos":"neg"]]);
+    h+=`<div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
+      ${holdList(th,"tax")}${soldFold("tax")}${moveFold("tax")}`;
   }
 
   else{ // thuế
@@ -302,6 +314,7 @@ function ivTip(g){
       else if(k==="mode"){invW(v=>{v.mode=val});if(val==="auto")pxFetch(true)}
       renderInv();return}
     if(el.id==="ivRef"){pxFetch(true);renderInv();return}
+    if(el.dataset.ivfold){const k=el.dataset.ivfold;ivFold.has(k)?ivFold.delete(k):ivFold.add(k);renderInv();return}
     if(el.dataset.ivalls){const a=el.dataset.ivalls;ivAllS[a]=!ivAllS[a];renderInv();return}
     if(el.id==="ivAllC"){ivAllC=!ivAllC;renderInv();return}
     if(el.id==="ivDue"){const d=rothDue();if(d){invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",cash:true,date:today(),amt:+d.amt.toFixed(2),ty:d.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(d.amt)} cho năm ${d.y}`,()=>{invW(v=>{v.tx=v.tx.filter(t=>!(t.type==="contrib"&&t.date===today()&&Math.abs(n(t.amt)-d.amt)<0.01))});renderInv()});renderInv()}return}

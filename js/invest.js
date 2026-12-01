@@ -61,6 +61,8 @@ function cashOf(acc){const v=inv(),at=n(v.cashAt[acc]);return n(v.cash[acc])+v.t
 const rothPrin=()=>{const v=inv().tx.filter(t=>t&&t.acc==="roth");return Math.max(0,v.filter(t=>t.type==="contrib").reduce((a,t)=>a+n(t.amt),0)-v.filter(t=>t.type==="wd").reduce((a,t)=>a+n(t.amt),0))}; // rút từ Roth tính vào tiền gốc trước
 const cashMoves=acc=>inv().tx.filter(t=>t&&t.acc===acc&&(t.type==="dep"||t.type==="wd")).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0));
 const movesHtml=acc=>{const m=cashMoves(acc);if(!m.length)return "";return `<div class="card"><div class="chd"><h3>Nạp / rút tiền</h3><span class="row"><button type="button" class="chip" data-ivnew="dep" data-acc="${acc}">+ Nạp</button><button type="button" class="chip" data-ivnew="wd" data-acc="${acc}">− Rút</button></span></div>${m.slice(0,ivAllC?999:5).map(t=>`<button type="button" class="lrow ivrow" data-ivtx="${esc(t.id)}"><div class="grow"><b>${t.type==="wd"?"Rút về bank":"Nạp vào"}</b><div class="muted sm2">${dmyS(t.date)}</div></div><b class="nm ${t.type==="wd"?"neg":"pos"}">${t.type==="wd"?"−":"+"}${money(n(t.amt))}</b></button>`).join("")}</div>`};
+/* vốn tài khoản cá nhân = tiền thật sự bỏ vào: giá mua mã đang giữ + tiền mặt − lời đã bán − cổ tức/lãi đã nhận (tiền mặt đã chứa các khoản đó) */
+const taxIn=()=>{const bk=book("tax");return Math.max(0,holdings("tax").reduce((a,x)=>a+x.cost,0)+Math.max(0,cashOf("tax"))-bk.real.reduce((a,r)=>a+r.proc-r.cost,0)-bk.divs.reduce((a,d)=>a+n(d.amt),0))};
 const acctVal=acc=>holdings(acc).reduce((a,h)=>a+h.val,0)+cashOf(acc);
 const nyNow=()=>{const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date());const g=k=>(p.find(x=>x.type===k)||{}).value;return {d:g("weekday"),m:(+g("hour")%24)*60+(+g("minute"))}};
 const mktOpen=()=>{const x=nyNow();return !["Sat","Sun"].includes(x.d)&&x.m>=570&&x.m<960};
@@ -222,7 +224,7 @@ function renderInv(){
     const due=rothDue(),gc=x=>x>=0?"pos":"neg",gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
     // vốn: Roth = tiền đã góp (giống Fidelity); Cá nhân = giá vốn cổ phiếu + tiền mặt
     const rPrin=rothPrin(),rG=rPrin>0?R-rPrin:rh.reduce((a,x)=>a+x.gain,0),rIn=rPrin>0?rPrin:R-rG;
-    const tIn=th.reduce((a,x)=>a+x.cost,0)+Math.max(0,cashOf("tax")),gIn=rIn+tIn;
+    const tIn=taxIn(),gIn=rIn+tIn;
     // lời/lỗ ĐÃ BÁN (đã chốt), không tính mã đang giữ
     const zY=["roth","tax"].reduce((s,a)=>s+book(a).real.filter(x=>+x.sell.slice(0,4)===Y).reduce((q,x)=>q+x.proc-x.cost,0),0);
     h+=ivHero("Tổng tài sản · 2 tài khoản",tot,[...rh,...th],empty?null:[["Vốn bỏ vào",money(gIn)],["Lời đã bán "+Y,gs(zY),gc(zY)]]);
@@ -259,7 +261,7 @@ function renderInv(){
   else if(ivTab==="tax"){
     const cost=th.reduce((a,x)=>a+x.cost,0),hv=th.reduce((a,x)=>a+x.val,0);
     const rzY=book("tax").real.filter(r=>+r.sell.slice(0,4)===Y).reduce((a,r)=>a+r.proc-r.cost,0);
-    h+=ivHero("Tài khoản cá nhân",T,th,[["Vốn",usd0(cost+Math.max(0,cashOf("tax")))],["Lãi chưa bán",sgn0(hv-cost),hv-cost>=0?"pos":"neg"],["Lời đã bán "+Y,sgn0(rzY),rzY>=0?"pos":"neg"]]);
+    h+=ivHero("Tài khoản cá nhân",T,th,[["Vốn",usd0(taxIn())],["Lãi chưa bán",sgn0(hv-cost),hv-cost>=0?"pos":"neg"],["Lời đã bán "+Y,sgn0(rzY),rzY>=0?"pos":"neg"]]);
     h+=`<div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
       ${holdList(th,"tax")}${soldFold("tax")}${moveFold("tax")}`;
   }

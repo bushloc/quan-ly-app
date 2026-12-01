@@ -259,7 +259,7 @@ function renderInv(){
   else if(ivTab==="tax"){
     const cost=th.reduce((a,x)=>a+x.cost,0),hv=th.reduce((a,x)=>a+x.val,0);
     const rzY=book("tax").real.filter(r=>+r.sell.slice(0,4)===Y).reduce((a,r)=>a+r.proc-r.cost,0);
-    h+=ivHero("Tài khoản cá nhân",T,th,[["Lãi chưa bán",sgn0(hv-cost),hv-cost>=0?"pos":"neg"],["Lời đã bán "+Y,sgn0(rzY),rzY>=0?"pos":"neg"]]);
+    h+=ivHero("Tài khoản cá nhân",T,th,[["Vốn",usd0(cost+Math.max(0,cashOf("tax")))],["Lãi chưa bán",sgn0(hv-cost),hv-cost>=0?"pos":"neg"],["Lời đã bán "+Y,sgn0(rzY),rzY>=0?"pos":"neg"]]);
     h+=`<div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
       ${holdList(th,"tax")}${soldFold("tax")}${moveFold("tax")}`;
   }

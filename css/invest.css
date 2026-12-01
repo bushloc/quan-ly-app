@@ -206,3 +206,6 @@ button.ivhold{cursor:pointer}
 @media(max-width:380px){.ivnh .nv{font-size:40px}}
 @media(max-width:760px){#mod-inv{padding-bottom:72px}}
 .ivlist .ivlsum .chip{margin-left:0}.ivlt{flex:1 1 100%;display:flex;gap:12px}
+.ivnh .nc:has(>div:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ivnh .nc:has(>div:nth-child(3))>div{padding:7px 9px}
+.ivnh .nc:has(>div:nth-child(3)) b{font-size:15.5px}

@@ -171,7 +171,7 @@ function renderSpend(){
   const budSpent=Object.keys(DB.budgets).filter(c=>n(DB.budgets[c])>0).reduce((a,c)=>a+list.filter(e=>e.type==="chi"&&e.cat===c).reduce((x,e)=>x+n(e.amount),0),0);
   $("#spSum").innerHTML=`<div>Tổng chi<b>${money(chi)}</b></div><div>Tổng thu<b>${money(thu)}</b><small class="sub2">gồm lương &amp; eBay</small></div><div>Thu − chi<b class="${thu-chi>=0?"pos":"neg"}">${money(thu-chi)}</b></div>`+(lim>0?`<div>Ngân sách còn lại<b class="${lim-budSpent>=0?"pos":"neg"}">${money(lim-budSpent)}</b></div>`:"");
   // tiền chuyển vào đầu tư tháng này (góp Roth + nạp vào tài khoản đầu tư), chỉ để xem, KHÔNG tính là chi
-  {const iv=(DB.meta&&DB.meta.inv&&Array.isArray(DB.meta.inv.tx))?DB.meta.inv.tx:[],ti=iv.filter(t=>t&&!t.sum&&(t.type==="contrib"||t.type==="dep")&&monthOf(t.date)===spM).reduce((a,t)=>a+n(t.amt),0);
+  {const iv=(DB.meta&&DB.meta.inv&&Array.isArray(DB.meta.inv.tx))?DB.meta.inv.tx:[],ti=iv.filter(t=>t&&!t.sum&&!t.from&&(t.type==="contrib"||t.type==="dep")&&monthOf(t.date)===spM).reduce((a,t)=>a+n(t.amt),0);
    if(ti>0)$("#spSum").insertAdjacentHTML("beforeend",`<div class="spinv">Chuyển vào đầu tư<b>${money(ti)}</b><small class="sub2">không tính là chi · còn lại ${money(thu-chi-ti)}</small></div>`)}
   // bảng tóm tắt theo danh mục (gập trong thẻ tổng). Trả thẻ không tính; chi cố định gộp 1 dòng
   {

@@ -104,7 +104,9 @@ function renderHome(){
   if(ship.length){const w=Math.max(0,...ship.map(o=>daysAgo(o.f.saleDate)||0));todo.push([w>=2?"bad":"go","📮",`${ship.length} đơn cần ship`,w?`chờ ${w} ngày`:"hôm nay","ebay:ship"])}
   for(const c of cards().filter(c=>c.name)){const [st,lb]=cardState(c,nowM);if(st==="late"||st==="soon")todo.push([st==="late"?"bad":"warn","💳",`Trả thẻ ${c.name}`,lb,"spend",c.id])}
   // cùng nguồn fxRows với tab Thu & Chi: bấm Trả ở đó là hết nhắc ở đây
-  const fxTodo=fxRows(nowM).filter(r=>!r.paid).length;
+  const fxU=fxRows(nowM).filter(r=>!r.paid);
+  for(const r of fxU.filter(r=>r.due)){const [st,lb]=fxState(r,nowM);if(st==="late"||st==="soon")todo.push([st==="late"?"bad":"warn","",`Trả ${r.name}`,lb,"spend"])}
+  const fxTodo=fxU.filter(r=>!r.due).length;
   if(fxTodo)todo.push(["warn","",`${fxTodo} khoản cố định chưa trả`,mLabel(nowM),"spend"]);
   if(DB.clock)todo.push(["go","⏱","Đang trong ca",`từ ${hhmm(new Date(DB.clock.start))}`,"work"]);
   const rank={bad:0,warn:1,go:2};todo.sort((a,b)=>rank[a[0]]-rank[b[0]]); // quá hạn lên đầu

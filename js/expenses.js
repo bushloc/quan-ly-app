@@ -35,9 +35,9 @@ function fxRows(mk){
     const e=recs.find(x=>!used.has(x)&&fxLinked(t,x));
     if(!e&&t.from&&mk<t.from)return; // tháng trước khi có khoản này
     if(e)used.add(e);
-    rows.push({t,e,i,name:t.name||"(chưa đặt tên)",cat:FXM[t.fxCat]?t.fxCat:fxGuess(t.name),amt:e?e.amount:"",paid:e?fxPaid(e):false,sug:e&&String(e.amount)!==""?"":fxSug(t,mk)});
+    rows.push({t,e,i,due:n(t.due)||0,name:t.name||"(chưa đặt tên)",cat:FXM[t.fxCat]?t.fxCat:fxGuess(t.name),amt:e?e.amount:"",paid:e?fxPaid(e):false,sug:e&&String(e.amount)!==""?"":fxSug(t,mk)});
   });
-  for(const e of recs)if(!used.has(e))rows.push({t:null,e,i:999,name:e.note||"(chưa đặt tên)",cat:fxCatOf(e),amt:e.amount,paid:fxPaid(e),sug:""});
+  for(const e of recs)if(!used.has(e))rows.push({t:null,e,i:999,due:0,name:e.note||"(chưa đặt tên)",cat:fxCatOf(e),amt:e.amount,paid:fxPaid(e),sug:""});
   const o=Object.fromEntries(FXC.map(([k],i)=>[k,i]));
   return rows.sort((a,b)=>o[a.cat]-o[b.cat]||a.i-b.i);
 }
@@ -47,6 +47,13 @@ function fxRec(row,mk){
   const t=row.t,id="co_"+t.id+"_"+mk;let e=DB.expenses.find(x=>x.id===id);
   if(!e){e={id,date:mk+"-01",type:"co",cat:FIXED_CAT,note:t.name,tplId:t.id,fxCat:row.cat,amount:"",paid:false,ord:row.i+1};DB.expenses.push(e)}
   return e;
+}
+/* ngày trả của chi cố định (Cài đặt → Chi cố định): chỉ để nhắc, như thẻ tín dụng */
+const fxDueOf=(r,mk)=>mk+"-"+String(Math.min(Math.max(1,r.due),daysIn(mk))).padStart(2,"0");
+function fxState(r,mk){
+  if(r.paid)return ["paid","✓ Đã trả"];if(!r.due)return ["",""];
+  const d=Math.round((parseD(fxDueOf(r,mk))-parseD(today()))/864e5),dt=fdate(fxDueOf(r,mk)+"T12:00:00");
+  return d<0?["late",`Quá due ${-d} ngày`]:d<=3?["soon",d===0?"Due hôm nay":`Due ${dt} · còn ${d} ngày`]:["",`Due ${dt}`];
 }
 /* Chi tiêu: mỗi khoản 1 dòng: chấm màu nhóm · tên · số tiền (gợi ý mờ) · nút Trả. Thêm, đổi tên, đổi nhóm, xoá: Cài đặt → Chi cố định */
 const foldOpen=new Set();
@@ -64,7 +71,7 @@ function foldCard(card,key){
 function renderFixed(){
   const rows=fxRows(spM),tot=rows.reduce((a,r)=>a+n(r.amt),0),paidN=rows.filter(r=>r.paid).length;
   $("#fxCard").innerHTML=`<div class="chd"><h3>Chi cố định</h3><span class="muted">${rows.length?`Đã trả ${paidN}/${rows.length} · `:""}<b>${money(tot)}</b></span></div>`+
-    (rows.length?`<div class="bar thin"><i style="width:${paidN/rows.length*100}%"></i></div>`+rows.map((r,k)=>`<div class="lrow fxrow${r.paid?" paid":""}" data-fx="${k}" style="--g:${FXM[r.cat].c}"><span class="fxN" title="${FXM[r.cat].l}"><i class="gdot"></i>${esc(r.name)}</span><input class="fxAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(r.amt)}" placeholder="${r.sug!==""?n(r.sug).toFixed(2):"0.00"}" aria-label="Số tiền ${esc(r.name)}"><button type="button" class="pt${r.paid?" on":""}" data-fxpaid aria-pressed="${r.paid}">${r.paid?"Đã trả":"Trả"}</button></div>`).join("")
+    (rows.length?`<div class="bar thin"><i style="width:${paidN/rows.length*100}%"></i></div>`+rows.map((r,k)=>`<div class="lrow fxrow${r.paid?" paid":""}" data-fx="${k}" style="--g:${FXM[r.cat].c}"><span class="fxN" title="${FXM[r.cat].l}"><i class="gdot"></i><span class="fxt"><span class="fxnm">${esc(r.name)}</span>${(()=>{const [st,lb]=fxState(r,spM);return lb&&!r.paid?`<small class="fxdue ${st}">${lb}</small>`:""})()}</span></span><input class="fxAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(r.amt)}" placeholder="${r.sug!==""?n(r.sug).toFixed(2):"0.00"}" aria-label="Số tiền ${esc(r.name)}"><button type="button" class="pt${r.paid?" on":""}" data-fxpaid aria-pressed="${r.paid}">${r.paid?"Đã trả":"Trả"}</button></div>`).join("")
       :emptyBox("Chưa có khoản cố định","🏠","+ Thêm khoản","fx","Tiền nhà, điện nước, bảo hiểm… mỗi tháng bấm Trả là xong.").replace('class="emp"','class="emp sm"'))+
     `<p class="hint">Số mờ là gợi ý theo tháng trước, bấm Trả là lấy số đó. Thêm, đổi tên, đổi nhóm ở <a href="#" id="fxGo">Cài đặt</a>.</p>`;
   $$("#fxCard [data-fx]").forEach(el=>{
@@ -80,12 +87,14 @@ function renderFixed(){
 // Cài đặt → Chi cố định: danh sách mẫu (tên + nhóm), dùng cho mọi tháng
 function renderFixedSet(){
   const ts=fxTpl(),sel=k=>`<select class="fxCatSel" aria-label="Nhóm">${FXC.map(([v,l])=>`<option value="${v}"${v===k?" selected":""}>${l}</option>`).join("")}</select>`;
-  $("#fxSetList").innerHTML=ts.map(t=>{const k=FXM[t.fxCat]?t.fxCat:"util";return `<div class="lrow fxsrow" data-fxs="${esc(t.id)}" style="--g:${FXM[k].c}"><i class="gdot"></i><input class="fxName" value="${esc(t.name||"")}" placeholder="Tên (vd. Rent)" aria-label="Tên khoản">${sel(k)}<button type="button" class="mini" data-fxdel title="Xoá khoản" aria-label="Xoá khoản">✕</button></div>`}).join("")||`<p class="muted" style="margin:6px 0">Chưa có khoản nào.</p>`;
+  $("#fxSetList").innerHTML=ts.map(t=>{const k=FXM[t.fxCat]?t.fxCat:"util";return `<div class="lrow fxsrow" data-fxs="${esc(t.id)}" style="--g:${FXM[k].c}"><i class="gdot"></i><input class="fxName" value="${esc(t.name||"")}" placeholder="Tên (vd. Rent)" aria-label="Tên khoản">${sel(k)}<button type="button" class="mini" data-fxdel title="Xoá khoản" aria-label="Xoá khoản">✕</button><div class="fxsdue"><label>Ngày trả<input class="fxDue" type="number" min="1" max="31" inputmode="numeric" value="${esc(t.due||"")}" placeholder="1–31"></label><span class="muted">ngày trong tháng, để nhắc</span></div></div>`}).join("")||`<p class="muted" style="margin:6px 0">Chưa có khoản nào.</p>`;
   $$("#fxSetList [data-fxs]").forEach(r=>{
     const id=r.dataset.fxs,t=()=>fxTpl().find(x=>x.id===id)||{};
     // đổi tên: gắn các tháng đã ghi theo tên cũ vào mẫu trước, để không rời khỏi mẫu
     r.querySelector(".fxName").oninput=r.querySelector(".fxName").onchange=ev=>{const x=t();for(const e of DB.expenses)if(e.type==="co"&&!e.tplId&&e.note===x.name)e.tplId=x.id;x.name=ev.target.value.trim();for(const e of DB.expenses)if(e.type==="co"&&e.tplId===x.id)e.note=x.name;save()};
     r.querySelector(".fxCatSel").onchange=ev=>{const x=t(),k=ev.target.value;for(const e of DB.expenses)if(e.type==="co"&&fxLinked(x,e))e.fxCat=k;x.fxCat=k;r.style.setProperty("--g",FXM[k].c);save()};
+    const dI=r.querySelector(".fxDue");
+    dI.oninput=dI.onchange=ev=>{const x=t(),v=dI.value.trim();x.due=v?Math.min(31,Math.max(1,Math.round(n(v))||1)):"";if(ev.type==="change")dI.value=x.due;save()};
     r.querySelector("[data-fxdel]").onclick=async()=>{const x=t();if(await ask(`Xoá “${x.name||"khoản này"}” khỏi chi cố định?\n(Các tháng đã trả vẫn giữ.)`)){
       const now=mKey(new Date());DB.expenses=DB.expenses.filter(e=>!(e.type==="co"&&fxLinked(x,e)&&monthOf(e.date)>=now&&!fxPaid(e)));
       S().fixed=fxTpl().filter(y=>y.id!==id);save();renderFixedSet()}};

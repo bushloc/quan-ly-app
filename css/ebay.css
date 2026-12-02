@@ -137,3 +137,11 @@ main>div:not(.hidden){animation:pagein .5s cubic-bezier(.2,.8,.2,1)}
 .ccset{display:grid;grid-template-columns:2fr 1fr 1fr 2fr auto;gap:8px;align-items:end;margin-bottom:10px}.ccset label{margin:0}
 @media(max-width:760px){.ccset{grid-template-columns:1fr 1fr;padding-bottom:10px;border-bottom:1px solid var(--line)}.ccset label:first-child,.ccset label:nth-child(4){grid-column:1/-1}.ccrow .ccAmt{flex:1}.ccrow .fxD{display:none}}
 .lbs{display:none}
+/* v1.9.82: ngày trả chi cố định */
+.fxrow .fxN small.fxdue{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-left:16px}
+.fxrow .fxN small.fxdue.soon{color:var(--warn)}.fxrow .fxN small.fxdue.late{color:var(--bad);font-weight:700}.fxrow .fxN small.fxdue.auto{color:var(--accent)}
+.fxsrow{flex-wrap:wrap}.fxsdue{flex:1 1 100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:2px 0 4px 18px}
+.fxsdue label{display:flex;align-items:center;gap:6px;margin:0}.fxsdue .fxDue{width:70px;margin:0}
+.fxsdue .fxau input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.fxrow .fxt{display:flex;flex-direction:column;min-width:0;line-height:1.25}.fxrow .fxt .fxnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fxrow .fxN small.fxdue{margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

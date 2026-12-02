@@ -114,6 +114,7 @@ function renderCards(){
       return `<div class="ccrow ${st}" data-cc="${esc(c.id)}"><div class="ccchk"><span><b>${esc(c.name)}</b>${c.last4?` <span class="mono muted">••${esc(c.last4)}</span>`:""}<br>`+
         (p.paid?`<span class="ccpaid">Đã trả${p.date?` · ${fdate(p.date+"T12:00:00")}`:""}</span>`
           :`<span class="ccdue">Due ${fdate(due+"T12:00:00")} · ${lb}</span>`)+`</span></div>`+
+        `<input class="ccAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.amount==null?"":p.amount)}" placeholder="Số tiền" aria-label="Số tiền trả ${esc(c.name)}">`+
         `<button type="button" class="pt${p.paid?" on":""}" data-ccpaid aria-pressed="${!!p.paid}">${p.paid?"Đã trả":"Trả"}</button></div>`}).join("")
       +`<p class="hint">Chỉ nhắc ngày Due, không tính vào chi/thu. Sửa tên, 4 số cuối, due ở <a href="#" id="ccGo">Cài đặt</a>.</p>`
       :emptyBox("Chưa có thẻ tín dụng","💳","+ Thêm thẻ","cc","Thêm thẻ để app nhắc ngày Due mỗi tháng.").replace('class="emp"','class="emp sm"'));
@@ -121,6 +122,9 @@ function renderCards(){
   $$("#ccCard [data-cc]").forEach(r=>{
     const c=cs.find(x=>x.id===r.dataset.cc);
     const rec=()=>{let p=cardPay(c,spM);if(!p){p={id:"the_"+c.id+"_"+spM,type:"the",cardId:c.id,month:spM,note:c.name,cat:"💳 Trả thẻ",paid:false,amount:"",date:""};DB.expenses.push(p)}return p};
+    // ô số tiền (chỉ để xem, không cộng vào chi); rời ô với số > 0 thì tự thành đã trả
+    const inp=r.querySelector(".ccAmt");
+    inp.oninput=inp.onchange=ev=>{const v=ev.target.value,p=rec();p.amount=v===""?"":n(v);p.note=c.name;if(ev.type==="change"){if(n(v)>0&&!p.paid){p.paid=true;p.date=p.date||today()}save();renderSpend()}else save()};
     // bấm lại để về chưa trả (giữ số tiền đã nhập)
     r.querySelector("[data-ccpaid]").onclick=b=>{const p=rec();p.paid=b.currentTarget.getAttribute("aria-pressed")!=="true"; /* theo nút đang thấy, không lật 2 lần khi ô số vừa tự đánh dấu đã trả */p.note=c.name;p.date=p.paid?(p.date||today()):"";save();renderSpend()};
   });

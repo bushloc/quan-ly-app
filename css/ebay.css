@@ -145,3 +145,12 @@ main>div:not(.hidden){animation:pagein .5s cubic-bezier(.2,.8,.2,1)}
 .fxsdue .fxau input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .fxrow .fxt{display:flex;flex-direction:column;min-width:0;line-height:1.25}.fxrow .fxt .fxnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fxrow .fxN small.fxdue{margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxrow .fxt .fxnm{font-weight:700;font-size:15px;color:var(--text)}
+.fxrow .fxN small.fxdue{font-size:11.5px;font-weight:500;color:var(--muted);opacity:.9}
+.fxrow .fxN small.fxdue.soon{color:var(--warn);opacity:1}.fxrow .fxN small.fxdue.late{color:var(--bad);font-weight:600;opacity:1}
+.fxrow .fxt .fxnm{font-weight:600;font-size:15.5px}
+.fxrow .fxN small.fxdue{font-size:12px}
+.ccchk b{font-weight:600;font-size:15.5px;color:var(--text)}
+.ccchk .ccdue{font-size:12px;font-weight:500;color:var(--muted)}
+.ccrow.soon .ccdue{color:var(--warn)}.ccrow.late .ccdue{color:var(--bad);font-weight:600}
+#ccCard .ccrow{grid-template-columns:minmax(0,1fr) auto auto}

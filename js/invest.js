@@ -127,7 +127,7 @@ function holdCard(h,acc){
 }
 const cashRow=acc=>`<button type="button" class="ivhh ivcash" data-ivcash="${acc}"><span class="ivtk">$</span><div class="grow"><b>Tiền mặt</b><small>chạm để sửa</small></div><div class="rt"><b class="${cashOf(acc)<0?"neg":""}">${money(cashOf(acc))}</b></div></button>`;
 /* danh sách mã + tiền mặt gọn trong 1 thẻ */
-const holdList=(hs,acc)=>`<div class="card ivlist">${hs.map(x=>holdCard(x,acc)).join("")}${cashRow(acc)}</div>`;
+const holdList=(hs,acc)=>`<div class="card ivlist">${hs.map(x=>holdCard(x,acc)).join("")}${cashRow(acc)}</div>`+(cashOf(acc)<-0.005&&inv().tx.some(t=>t&&t.acc===acc&&t.type==="buy"&&t.cash===true&&!t.own)?`<div class="card ivfix"><b>Tiền mặt đang âm ${money(-cashOf(acc))}</b><p>Nếu các mã ở trên là cổ phiếu đã có từ trước (không mua bằng tiền mặt trong tài khoản), bấm để không trừ tiền mặt nữa.</p><button type="button" class="btn primary" data-ivown="${acc}">Là cổ phiếu đã có sẵn</button></div>`:"");
 /* số lớn đầu tab */
 function ivHero(lab,val,hs,chips){
   const has=hs.some(x=>x.day!=null),day=hs.reduce((a,x)=>a+(x.day||0),0),base=val-day;
@@ -271,7 +271,7 @@ function renderInv(){
   }
 
   else if(ivTab==="kid"){
-    const kv=a=>acctVal(a),kin=a=>cashMoves(a).reduce((x,t)=>x+(t.type==="dep"?1:-1)*n(t.amt),0);
+    const kv=a=>acctVal(a),kin=a=>cashMoves(a).reduce((x,t)=>x+(t.type==="dep"?1:-1)*n(t.amt),0)+inv().tx.filter(t=>t&&t.acc===a&&t.type==="buy"&&t.own).reduce((x,t)=>x+n(t.sh)*n(t.px),0);
     const K=KIDS.reduce((x,a)=>x+kv(a),0),KI=KIDS.reduce((x,a)=>x+kin(a),0),kh=KIDS.flatMap(a=>holdings(a)),gs=x=>(x>=0?"+":"−")+money(Math.abs(x));
     h+=ivHero("Của con · "+esc(kidName()),K,kh,[["Đã góp",money(KI)],["Lãi/lỗ",KI>0?gs(K-KI):"—",KI>0?(K-KI>=0?"pos":"neg"):""]]);
     const a=ivKid,hs=holdings(a),v1=kv(a),in1=kin(a);
@@ -341,6 +341,9 @@ function ivTip(g){
     if(el.id==="ivAllC"){ivAllC=!ivAllC;renderInv();return}
     if(el.id==="ivDue"){const d=rothDue();if(d){invW(v=>v.tx.push({id:uid(),acc:"roth",type:"contrib",cash:true,date:today(),amt:+d.amt.toFixed(2),ty:d.y,at:Date.now()}));toast(`Đã ghi góp Roth ${money(d.amt)} cho năm ${d.y}`,()=>{invW(v=>{v.tx=v.tx.filter(t=>!(t.type==="contrib"&&t.date===today()&&Math.abs(n(t.amt)-d.amt)<0.01))});renderInv()});renderInv()}return}
     if(el.id==="ivToSet"){showMod("set");setTimeout(()=>{if(window.openSet)openSet("invSet")},50);return}
+    if(el.dataset.ivown){const a=el.dataset.ivown,at=n(inv().cashAt[a]),bak=JSON.parse(JSON.stringify(inv().tx));
+      invW(v=>{v.tx=v.tx.map(t=>t&&t.acc===a&&t.type==="buy"&&t.cash===true&&!t.own&&n(t.at)>at?{...t,own:true,cash:false}:t)});renderInv();
+      toast("Đã đánh dấu là cổ phiếu đã có sẵn",()=>{invW(v=>{v.tx=bak});renderInv()});return}
     if(el.dataset.ivxf){const d=el.dataset.ivxf;ivOpenTx(null,d==="roth"?"contrib":"dep",d,{lock:d,src:"tax"});return}
     if(el.dataset.ivnew){ivOpenTx(null,el.dataset.ivnew,el.dataset.acc);return}
     if(el.dataset.ivtx){const t=inv().tx.find(x=>x.id===el.dataset.ivtx);if(t)ivOpenTx(t);return}
@@ -387,10 +390,10 @@ function ivAskVal(title,val,hint,allowEmpty,kind){
 }
 
 /* ---- hộp thêm/sửa giao dịch ---- */
-let ivCur=null,ivLock=null,ivSrc="";
+let ivCur=null,ivLock=null,ivSrc="",ivOwn=null; // ivOwn: lần mua là cổ phiếu đã có sẵn (không trừ tiền mặt); null = tự chọn theo tiền mặt
 function ivOpenTx(t,type,acc,o){o=o||{};
   if(t&&t.xid&&t.type==="wd"){const d=inv().tx.find(x=>x.xid===t.xid&&x.id!==t.id);if(d)t=d}
-  ivSrc=t&&t.from||o.src||"";
+  ivSrc=t&&t.from||o.src||"";ivOwn=t?(t.type==="buy"?!!t.own:null):null;
   ivCur=t;const f=$("#ivForm");f.reset();
   ivLock=o.lock?o.lock:!t&&(ivTab==="roth"||ivTab==="tax"||ivTab==="kid")?(ivTab==="kid"?ivKid:ivTab):null; // mở từ trang Roth/Cá nhân: chỉ trong tài khoản đó
   const ty=t?t.type:(type||"buy"),ac=ivLock||(t?t.acc:(acc||(ty==="contrib"?"roth":"tax")));
@@ -439,7 +442,10 @@ function ivForm(){
   else{pk.innerHTML="";pk._h="";pk.classList.add("hidden")}
   // nguồn tiền khi nạp/góp: tiền mới hoặc chuyển từ tài khoản khác (có tiền mặt)
   {const sb=$("#ivSrc"),dest=ty==="contrib"?"roth":acc;let html="";
-    if(ty==="dep"||ty==="contrib"){
+    if(ty==="buy"){const cash=cashOf(acc)+(ivCur&&ivCur.type==="buy"&&ivCur.cash===true&&!ivCur.own&&ivCur.acc===acc?n(ivCur.sh)*n(ivCur.px):0),own=ivOwn==null?cash<=0.005:ivOwn,tot=n(f.sh.value)*n(f.px.value);
+      html=`<div class="ivpl">Tiền mua lấy từ</div><div class="ivpc"><button type="button" class="chip ${own?"":"on"}" data-own="0">Tiền mặt trong tài khoản <small>${money(cash)}</small></button><button type="button" class="chip ${own?"on":""}" data-own="1">Cổ phiếu đã có sẵn</button></div>`+
+        (own?`<div class="ivsrcn">Không trừ tiền mặt. Dùng khi nhập mã đã mua từ trước${KIDS.includes(acc)?", giá mua được tính vào số đã góp":""}.</div>`:tot>cash+0.005?`<div class="ivsrcn neg">Tiền mặt chỉ còn ${money(cash)}, mua xong sẽ bị âm. Nếu là cổ phiếu đã có từ trước, chọn "Cổ phiếu đã có sẵn".</div>`:"")}
+    else if(ty==="dep"||ty==="contrib"){
       const back=a=>ivCur&&ivCur.xid&&ivCur.from===a?n(ivCur.amt):0; // đang sửa: tiền nguồn đã bị trừ lần này
       const srcs=["roth","tax",...KIDS].filter(a=>a!==dest&&(a!=="kutma"||dest==="k529")).map(a=>[a,cashOf(a)+back(a)]).filter(([a,c])=>c>0.005||a===ivSrc);
       if(ivSrc&&!srcs.some(x=>x[0]===ivSrc))ivSrc="";
@@ -451,9 +457,10 @@ function ivForm(){
           (ivSrc&&am>av+0.005?`<div class="ivsrcn neg">Vượt tiền mặt đang có ở ${esc(ACC[ivSrc])} (${money(av)})</div>`:"")+(note?`<div class="ivsrcn">${note}</div>`:"")+
           (ivSrc&&av>0?`<button type="button" class="chip ivall" data-srcall="${+av.toFixed(2)}">Chuyển hết ${money(av)}</button>`:"")}}
     else ivSrc="";
+    if(ty!=="buy"&&!ivCur)ivOwn=null;
     if(sb._h!==html){sb.innerHTML=html;sb._h=html}sb.classList.toggle("hidden",!html)}
   {const lb={buy:"Tiền mặt sau khi mua",sell:"Tiền mặt sau khi bán",div:"Tiền mặt sau khi nhận",contrib:"Tiền mặt Roth sau khi góp",dep:"Tiền mặt sau khi nạp",wd:"Tiền mặt sau khi rút"}[ty];$("#ivCashTxt").textContent=lb;
-   const flow=ty==="sell"?sh*px:ty==="buy"?-sh*px:ty==="wd"?-n(f.amt.value):n(f.amt.value),ac2=ty==="contrib"?"roth":acc;
+   const ownNow=ty==="buy"&&(ivOwn==null?cashOf(acc)+(ivCur&&ivCur.type==="buy"&&ivCur.cash===true&&!ivCur.own&&ivCur.acc===acc?n(ivCur.sh)*n(ivCur.px):0)<=0.005:ivOwn),flow=ty==="sell"?sh*px:ty==="buy"?(ownNow?0:-sh*px):ty==="wd"?-n(f.amt.value):n(f.amt.value),ac2=ty==="contrib"?"roth":acc;
    $(".ivcashck").classList.toggle("hidden",!flow);if(flow){const was=ivCur&&ivCur.cash===true&&ivCur.acc===ac2&&n(ivCur.at)>n(inv().cashAt[ac2])?cashFlow(ivCur):0,after=cashOf(ac2)-was+flow;$("#ivCashAfter").innerHTML=`<b class="${after<0?"neg":""}">${money(after)}</b>`}else $("#ivCashAfter").innerHTML="";}
   $("#ivInfo").innerHTML=s;$("#ivInfo").classList.toggle("hidden",!s);
 }
@@ -462,7 +469,7 @@ function ivForm(){
   f.addEventListener("input",e=>{if(e.target.name==="date"){ivTyOpts(+f.ty.value);}ivForm()});
   f.addEventListener("change",()=>ivForm());
   $("#ivSrc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.srcall){f.amt.value=b.dataset.srcall}else if(b.dataset.src!=null)ivSrc=b.dataset.src;ivForm()});
+    if(b.dataset.own!=null)ivOwn=b.dataset.own==="1";else if(b.dataset.srcall){f.amt.value=b.dataset.srcall}else if(b.dataset.src!=null)ivSrc=b.dataset.src;ivForm()});
   $("#ivPick").addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.pick){const sym=b.dataset.pick,ty=f.querySelector("[name=type]:checked").value;f.sym.value=sym;
@@ -486,6 +493,7 @@ function ivForm(){
     if(xf){const av=cashOf(xf)+(ivCur&&ivCur.xid&&ivCur.from===xf?n(ivCur.amt):0);if(amt>av+0.005)return say(`${ACC[xf]} chỉ còn ${money(av)} tiền mặt.`)}
     const rec={id:ivCur?ivCur.id:uid(),acc,type:ty,date,at:ivCur&&ivCur.cash===true&&ivCur.at||Date.now(),cash:true}; // giao dịch ghi trước v1.9.66 (chưa tính tiền mặt): lưu lại là bắt đầu tính
     if(ty==="buy"||ty==="sell")Object.assign(rec,{sym,sh,px});
+    if(ty==="buy"){const was=ivCur&&ivCur.type==="buy"&&ivCur.cash===true&&!ivCur.own&&ivCur.acc===acc?sh*0+n(ivCur.sh)*n(ivCur.px):0;if(ivOwn==null?cashOf(acc)+was<=0.005:ivOwn){rec.own=true;rec.cash=false}}
     if(ty==="contrib")Object.assign(rec,{amt,ty:+f.ty.value||+date.slice(0,4)});
     if(ty==="dep"||ty==="wd")Object.assign(rec,{amt});
     if(ty==="div")Object.assign(rec,{sym,amt,dk:f.querySelector("[name=dk]:checked").value});

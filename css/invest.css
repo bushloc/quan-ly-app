@@ -219,3 +219,4 @@ nav.ivtabs button{font-size:13.5px;padding:8px 2px}
 .ivsrcn{font-size:12.5px;color:var(--muted);margin-top:8px}.ivsrcn.neg{color:var(--bad)}#ivSrc .ivall{margin-top:8px}
 .ivxf{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:-2px 2px 12px;font-size:13px;color:var(--muted);font-weight:600}.ivxf span{margin-right:2px}
 .ivfix{background:var(--warnsoft);border-color:transparent}.ivfix p{margin:6px 0 10px;font-size:13.5px}
+.ivtools .btn{min-width:0;white-space:nowrap}

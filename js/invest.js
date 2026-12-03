@@ -212,7 +212,7 @@ function soldCard(acc,yr,lim){
 let ivAllS={};
 function soldFold(acc){const rl=book(acc).real;if(!rl.length)return "";const k=new Set(rl.map(r=>r.tx.id)).size,g=rl.reduce((a,r)=>a+r.proc-r.cost,0);
   return foldRow("sold-"+acc,"🧾 Lịch sử bán",`${k} lần · <b class="${g>=0?"pos":"neg"}">${sgn0(g)}</b>`,soldCard(acc,0,3))}
-function moveFold(acc){const m=cashMoves(acc);if(!m.length)return "";return foldRow("mv-"+acc,"🏦 Nạp / rút tiền",m.length?m.length+" lần":"",m.length?movesHtml(acc):`<div class="card"><div class="chd"><h3>Nạp / rút tiền</h3><span class="row"><button type="button" class="chip" data-ivnew="dep" data-acc="${acc}">+ Nạp</button><button type="button" class="chip" data-ivnew="wd" data-acc="${acc}">− Rút</button></span></div><p class="muted ivempty">Chưa có lần nạp/rút nào.</p></div>`)}
+function moveFold(acc){const m=cashMoves(acc);if(!m.length&&acc!=="tax")return "";return foldRow("mv-"+acc,"🏦 Nạp / rút tiền",m.length?m.length+" lần":"",m.length?movesHtml(acc):`<div class="card"><div class="chd"><h3>Nạp / rút tiền</h3><span class="row"><button type="button" class="chip" data-ivnew="dep" data-acc="${acc}">+ Nạp</button><button type="button" class="chip" data-ivnew="wd" data-acc="${acc}">− Rút</button></span></div><p class="muted ivempty">Chưa có lần nạp/rút nào.</p></div>`)}
 function renderInv(){
   const box=$("#mod-inv");if(!box||box.classList.contains("hidden"))return;
   if(holdWhileTyping("inv",box,renderInv))return;
@@ -266,7 +266,7 @@ function renderInv(){
     const cost=th.reduce((a,x)=>a+x.cost,0),hv=th.reduce((a,x)=>a+x.val,0);
     const rzY=book("tax").real.filter(r=>+r.sell.slice(0,4)===Y).reduce((a,r)=>a+r.proc-r.cost,0);
     h+=ivHero("Tài khoản cá nhân",T,th,[["Vốn",usd0(taxIn())],["Lãi chưa bán",sgn0(hv-cost),hv-cost>=0?"pos":"neg"],["Lời đã bán "+Y,sgn0(rzY),rzY>=0?"pos":"neg"]]);
-    h+=`<div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
+    h+=`<div class="ivtools"><button type="button" class="btn primary" data-ivnew="buy" data-acc="tax">+ Mua</button><button type="button" class="btn" data-ivnew="sell" data-acc="tax">Bán</button><button type="button" class="btn" data-ivnew="dep" data-acc="tax">+ Nạp</button><button type="button" class="btn" data-ivnew="div" data-acc="tax">+ Cổ tức</button></div>
       ${holdList(th,"tax")}${cashOf("tax")>0.005?`<div class="ivxf"><span>⇄ Chuyển tiền mặt sang</span>${[["roth","Roth IRA"],["kutma","UTMA"],["k529","529"]].map(([a,l])=>`<button type="button" class="chip" data-ivxf="${a}">${l}</button>`).join("")}</div>`:""}${soldFold("tax")}${moveFold("tax")}`;
   }
 

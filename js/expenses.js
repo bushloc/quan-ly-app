@@ -106,7 +106,7 @@ const cards=()=>Array.isArray(S().cards)?S().cards:(S().cards=[]);
 /* Thẻ dùng để chi (v1.9.85): cùng danh sách Cài đặt → Thẻ. kind "debit" = thẻ debit: không nhắc due, không có ô Trả thẻ.
    Mỗi khoản chi có thể có card = id thẻ; khoản cũ không có card vẫn chạy như cũ ("Không ghi thẻ"). */
 const isDebit=c=>!!c&&c.kind==="debit";
-const ccCards=()=>cards().filter(c=>c.name&&!isDebit(c)); // chỉ thẻ tín dụng: nhắc due + ô Trả thẻ
+const ccCards=()=>cardSort(cards().filter(c=>c.name&&!isDebit(c))); // chỉ thẻ tín dụng: nhắc due + ô Trả thẻ
 // thẻ luôn hiện theo ABC (tên); thẻ chưa đặt tên xuống cuối
 const cardSort=a=>[...a].sort((x,y)=>(!x.name-!y.name)||String(x.name||"").localeCompare(String(y.name||""),"vi",{sensitivity:"base",numeric:true}));
 const useCards=()=>cardSort(cards().filter(c=>c.name)); // thẻ chọn được khi ghi chi
@@ -138,8 +138,8 @@ function renderCards(){
   const cs=ccCards();
   const paidN=cs.filter(c=>(cardPay(c,spM)||{}).paid).length;
   $("#ccCard").innerHTML=`<div class="chd"><h3>Trả thẻ tín dụng</h3>${cs.length?`<span class="muted">Đã trả ${paidN}/${cs.length}</span>`:""}</div>`+
-    // chưa trả lên trên (gần due trước), đã trả xuống dưới
-    (cs.length?cs.map(c=>({c,p:cardPay(c,spM)||{}})).sort((a,b)=>(!!a.p.paid-!!b.p.paid)||dueOf(a.c,spM).localeCompare(dueOf(b.c,spM))).map(({c,p})=>{const [st,lb]=cardState(c,spM),due=dueOf(c,spM);
+    // xếp theo ABC như mọi chỗ khác (J muốn v1.9.88)
+    (cs.length?cardSort(cs).map(c=>({c,p:cardPay(c,spM)||{}})).map(({c,p})=>{const [st,lb]=cardState(c,spM),due=dueOf(c,spM);
       // nút "Đã trả / Chưa trả" bật tắt được; điền số tiền cũng tự thành đã trả
       return `<div class="ccrow ${st}" data-cc="${esc(c.id)}"><div class="ccchk"><span><b>${esc(c.name)}</b>${c.last4?` <span class="mono muted">••${esc(c.last4)}</span>`:""}<br>`+
         (p.paid?`<span class="ccpaid">Đã trả${p.date?` · ${fdate(p.date+"T12:00:00")}`:""}</span>`

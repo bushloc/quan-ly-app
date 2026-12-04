@@ -109,7 +109,8 @@ const isDebit=c=>!!c&&c.kind==="debit";
 const ccCards=()=>cards().filter(c=>c.name&&!isDebit(c)); // chỉ thẻ tín dụng: nhắc due + ô Trả thẻ
 const useCards=()=>cards().filter(c=>c.name); // thẻ chọn được khi ghi chi
 const CARDC=["#3b82f6","#f97316","#10b981","#a855f7","#ec4899","#06b6d4","#eab308","#ef4444"];
-const cardColor=c=>CARDC[Math.max(0,cards().indexOf(c))%CARDC.length];
+// màu cố định cho mỗi thẻ (lưu vào thẻ lần đầu), để đổi thứ tự thẻ không đổi màu
+function cardColor(c){if(!c.color){const used=new Set(cards().map(x=>x.color).filter(Boolean));c.color=CARDC.find(x=>!used.has(x))||CARDC[Math.max(0,cards().indexOf(c))%CARDC.length];save()}return c.color}
 const cardOf=e=>e&&e.card?cards().find(c=>c.id===e.card&&c.name)||null:null;
 const cardLabel=c=>c.name+(c.last4?" ••"+c.last4:"");
 // thẻ mặc định = thẻ chọn lần trước trên máy này ("none" = lần trước chọn Không ghi thẻ)
@@ -158,7 +159,7 @@ function renderCards(){
 }
 // Cài đặt → thẻ tín dụng
 function renderCardSet(){
-  $("#ccList").innerHTML=cards().map(c=>`<div class="ccset${isDebit(c)?" debit":""}" data-ccs="${esc(c.id)}" style="--cc:${cardColor(c)}"><label><span><i class="ccdot"></i>Tên thẻ</span><input data-k="name" value="${esc(c.name||"")}" placeholder="vd. Chase Freedom"></label><label>Loại<select data-k="kind"><option value="">Credit</option><option value="debit"${isDebit(c)?" selected":""}>Debit</option></select></label><label>4 số cuối<input data-k="last4" value="${esc(c.last4||"")}" inputmode="numeric" maxlength="4" placeholder="tuỳ chọn"></label><label class="ccdueL">Due ngày<input data-k="due" type="number" min="1" max="31" value="${esc(c.due||"")}" placeholder="1–31"></label><label>Ghi chú<input data-k="note" value="${esc(c.note||"")}" placeholder="vd. autopay"></label><button type="button" class="btn danger" data-ccdel title="Xoá thẻ">✕</button></div>`).join("")||`<p class="muted">Chưa có thẻ nào.</p>`;
+  $("#ccList").innerHTML=cards().map(c=>`<div class="ccset${isDebit(c)?" debit":""}" data-ccs="${esc(c.id)}" style="--cc:${cardColor(c)}"><label><span><i class="ccdot"></i>Tên thẻ</span><input data-k="name" value="${esc(c.name||"")}" placeholder="vd. Chase Freedom"></label><label>Loại<select data-k="kind"><option value="">Credit</option><option value="debit"${isDebit(c)?" selected":""}>Debit</option></select></label><label>4 số cuối<input data-k="last4" value="${esc(c.last4||"")}" inputmode="numeric" maxlength="4" placeholder="tuỳ chọn"></label><label class="ccdueL">Due ngày<input data-k="due" type="number" min="1" max="31" value="${esc(c.due||"")}" placeholder="1–31"></label><label>Ghi chú<input data-k="note" value="${esc(c.note||"")}" placeholder="vd. autopay"></label><div class="ccbtns"><button type="button" class="btn" data-ccmv="-1" title="Lên trên" aria-label="Lên trên">↑</button><button type="button" class="btn" data-ccmv="1" title="Xuống dưới" aria-label="Xuống dưới">↓</button><button type="button" class="btn danger" data-ccdel title="Xoá thẻ">✕</button></div></div>`).join("")||`<p class="muted">Chưa có thẻ nào.</p>`;
   $$("#ccList [data-ccs]").forEach(r=>{
     const id=r.dataset.ccs;
     // tìm lại thẻ mỗi lần lưu: đồng bộ cloud có thể đã thay cả object cài đặt, sửa vào object cũ là mất
@@ -168,6 +169,8 @@ function renderCardSet(){
     r.querySelectorAll("input[data-k]").forEach(i=>{i.oninput=()=>{live()[i.dataset.k]=val(i);save()};i.onchange=()=>{live()[i.dataset.k]=val(i,true);save()}});
     // loại thẻ: debit thì ẩn ô due, không nhắc trả
     r.querySelector("select[data-k=kind]").onchange=ev=>{const c=live();if(ev.target.value==="debit")c.kind="debit";else delete c.kind;r.classList.toggle("debit",c.kind==="debit");save()};
+    // đổi thứ tự: chỗ chọn thẻ khi chi và hàng lọc theo thẻ hiện theo thứ tự này
+    r.querySelectorAll("[data-ccmv]").forEach(b=>b.onclick=()=>{const a=cards(),i=a.findIndex(x=>x.id===id),j=i+ +b.dataset.ccmv;if(i<0||j<0||j>=a.length)return;a.forEach(cardColor);[a[i],a[j]]=[a[j],a[i]];save();renderCardSet()});
     r.querySelector("[data-ccdel]").onclick=async()=>{const c=live();if(await ask(`Xoá thẻ “${c.name||"(chưa đặt tên)"}”?\nCác lần đã trả vẫn giữ trong dữ liệu.`)){S().cards=cards().filter(x=>x.id!==id);save();renderCardSet()}};
   });
 }

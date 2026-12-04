@@ -1,6 +1,7 @@
 "use strict";
 /* ===== Chi tiêu & Budget ===== */
 let spM=mKey(new Date());
+let spCard=null; // lọc danh sách theo thẻ: null = tất cả, "" = không ghi thẻ, id thẻ
 function expOf(mk){return DB.expenses.filter(e=>monthOf(e.date)===mk)}
 /* Chi cố định: Cài đặt giữ 1 danh sách MẪU cố định (tên + nhóm) trong S().fixed, áp cho mọi tháng.
    Mỗi tháng chỉ lưu bản ghi type "co" khi có số tiền hoặc bấm Trả; id theo mẫu + tháng nên 2 máy không tạo trùng.
@@ -102,6 +103,23 @@ function renderFixedSet(){
 }
 $("#fxsAdd").onclick=()=>{fxTpl().push({id:uid(),name:"",fxCat:"util",from:mKey(new Date())});save();renderFixedSet();const r=$$("#fxSetList .fxName");r[r.length-1].focus()};
 const cards=()=>Array.isArray(S().cards)?S().cards:(S().cards=[]);
+/* Thẻ dùng để chi (v1.9.85): cùng danh sách Cài đặt → Thẻ. kind "debit" = thẻ debit: không nhắc due, không có ô Trả thẻ.
+   Mỗi khoản chi có thể có card = id thẻ; khoản cũ không có card vẫn chạy như cũ ("Không ghi thẻ"). */
+const isDebit=c=>!!c&&c.kind==="debit";
+const ccCards=()=>cards().filter(c=>c.name&&!isDebit(c)); // chỉ thẻ tín dụng: nhắc due + ô Trả thẻ
+const useCards=()=>cards().filter(c=>c.name); // thẻ chọn được khi ghi chi
+const CARDC=["#3b82f6","#f97316","#10b981","#a855f7","#ec4899","#06b6d4","#eab308","#ef4444"];
+const cardColor=c=>CARDC[Math.max(0,cards().indexOf(c))%CARDC.length];
+const cardOf=e=>e&&e.card?cards().find(c=>c.id===e.card&&c.name)||null:null;
+const cardLabel=c=>c.name+(c.last4?" ••"+c.last4:"");
+// thẻ mặc định = thẻ chọn lần trước trên máy này ("none" = lần trước chọn Không ghi thẻ)
+function lastCardId(){try{const id=localStorage.getItem("lastCard");return id&&useCards().some(c=>c.id===id)?id:""}catch(e){return ""}}
+function setLastCard(id){try{localStorage.setItem("lastCard",id||"none")}catch(e){}}
+function fillCardSel(sel,val){
+  const cs=useCards();sel.innerHTML=`<option value="">Không ghi thẻ</option>`+cs.map(c=>`<option value="${esc(c.id)}">${esc(cardLabel(c))}</option>`).join("");
+  if(val&&!cs.some(c=>c.id===val))sel.insertAdjacentHTML("beforeend",`<option value="${esc(val)}">(thẻ đã xoá)</option>`);
+  sel.value=val||"";
+}
 const daysIn=mk=>{const [y,m]=mk.split("-").map(Number);return new Date(y,m,0).getDate()};
 // thông tin thẻ (tên, 4 số cuối, due) chỉ sửa trong Cài đặt; Chi tiêu chỉ ghi nhận đã trả
 const dueDay=c=>n(c.due)||1;
@@ -114,7 +132,7 @@ function cardState(c,mk){
   return d<0?["late",`Quá due ${-d} ngày`]:d<=3?["soon",d===0?"Due hôm nay":`Còn ${d} ngày`]:["",`Còn ${d} ngày`];
 }
 function renderCards(){
-  const cs=cards().filter(c=>c.name);
+  const cs=ccCards();
   const paidN=cs.filter(c=>(cardPay(c,spM)||{}).paid).length;
   $("#ccCard").innerHTML=`<div class="chd"><h3>Trả thẻ tín dụng</h3>${cs.length?`<span class="muted">Đã trả ${paidN}/${cs.length}</span>`:""}</div>`+
     // chưa trả lên trên (gần due trước), đã trả xuống dưới
@@ -140,7 +158,7 @@ function renderCards(){
 }
 // Cài đặt → thẻ tín dụng
 function renderCardSet(){
-  $("#ccList").innerHTML=cards().map(c=>`<div class="ccset" data-ccs="${esc(c.id)}"><label>Tên thẻ<input data-k="name" value="${esc(c.name||"")}" placeholder="vd. Chase Freedom"></label><label>4 số cuối<input data-k="last4" value="${esc(c.last4||"")}" inputmode="numeric" maxlength="4" placeholder="tuỳ chọn"></label><label>Due ngày<input data-k="due" type="number" min="1" max="31" value="${esc(c.due||"")}" placeholder="1–31"></label><label>Ghi chú<input data-k="note" value="${esc(c.note||"")}" placeholder="vd. autopay"></label><button type="button" class="btn danger" data-ccdel title="Xoá thẻ">✕</button></div>`).join("")||`<p class="muted">Chưa có thẻ nào.</p>`;
+  $("#ccList").innerHTML=cards().map(c=>`<div class="ccset${isDebit(c)?" debit":""}" data-ccs="${esc(c.id)}" style="--cc:${cardColor(c)}"><label><span><i class="ccdot"></i>Tên thẻ</span><input data-k="name" value="${esc(c.name||"")}" placeholder="vd. Chase Freedom"></label><label>Loại<select data-k="kind"><option value="">Credit</option><option value="debit"${isDebit(c)?" selected":""}>Debit</option></select></label><label>4 số cuối<input data-k="last4" value="${esc(c.last4||"")}" inputmode="numeric" maxlength="4" placeholder="tuỳ chọn"></label><label class="ccdueL">Due ngày<input data-k="due" type="number" min="1" max="31" value="${esc(c.due||"")}" placeholder="1–31"></label><label>Ghi chú<input data-k="note" value="${esc(c.note||"")}" placeholder="vd. autopay"></label><button type="button" class="btn danger" data-ccdel title="Xoá thẻ">✕</button></div>`).join("")||`<p class="muted">Chưa có thẻ nào.</p>`;
   $$("#ccList [data-ccs]").forEach(r=>{
     const id=r.dataset.ccs;
     // tìm lại thẻ mỗi lần lưu: đồng bộ cloud có thể đã thay cả object cài đặt, sửa vào object cũ là mất
@@ -148,6 +166,8 @@ function renderCardSet(){
     const val=(i,done)=>{let v=i.value.trim();if(i.dataset.k==="last4")v=v.replace(/\D/g,"").slice(-4);if(i.dataset.k==="due")v=v?Math.min(31,Math.max(1,Math.round(n(v))||1)):"";if(done)i.value=v;return v};
     // lưu ngay khi gõ (phone có thể đóng app mà không rời ô), rời ô thì làm gọn số
     r.querySelectorAll("input[data-k]").forEach(i=>{i.oninput=()=>{live()[i.dataset.k]=val(i);save()};i.onchange=()=>{live()[i.dataset.k]=val(i,true);save()}});
+    // loại thẻ: debit thì ẩn ô due, không nhắc trả
+    r.querySelector("select[data-k=kind]").onchange=ev=>{const c=live();if(ev.target.value==="debit")c.kind="debit";else delete c.kind;r.classList.toggle("debit",c.kind==="debit");save()};
     r.querySelector("[data-ccdel]").onclick=async()=>{const c=live();if(await ask(`Xoá thẻ “${c.name||"(chưa đặt tên)"}”?\nCác lần đã trả vẫn giữ trong dữ liệu.`)){S().cards=cards().filter(x=>x.id!==id);save();renderCardSet()}};
   });
 }
@@ -199,34 +219,49 @@ function renderSpend(){
   if(!f.date.value)f.date.value=today();
   fillCats(f.cat,f.cat.value);
   $("#spBars").innerHTML=budgetBars(spM)||emptyBox("Chưa đặt ngân sách","🎯","","","Bấm “Chỉnh ngân sách” để đặt mức chi mỗi danh mục.").replace('class="emp"','class="emp sm"');
-  const byDay={};for(const e of list)(byDay[e.date]??=[]).push(e);
+  // chi theo thẻ trong tháng (chỉ khoản chi thường; chi cố định và trả thẻ không tính) + lọc danh sách
+  const chiL=list.filter(e=>e.type==="chi"),byC=new Map();
+  for(const e of chiL){const c=cardOf(e),k=c?c.id:"";byC.set(k,(byC.get(k)||0)+n(e.amount))}
+  const cchips=useCards().filter(c=>byC.get(c.id)>0||spCard===c.id);
+  if(spCard!==null&&spCard!==""&&!cchips.some(c=>c.id===spCard))spCard=null;
+  const shown=spCard===null?list:chiL.filter(e=>{const c=cardOf(e);return (c?c.id:"")===spCard});
+  const cbar=useCards().length&&chiL.length?`<div class="spcards" role="group" aria-label="Lọc theo thẻ"><button type="button" data-spc="*" class="${spCard===null?"on":""}">Tất cả<b>${money(chiL.reduce((a,e)=>a+n(e.amount),0))}</b></button>`+
+    cchips.map(c=>`<button type="button" data-spc="${esc(c.id)}" class="${spCard===c.id?"on":""}" style="--cc:${cardColor(c)}"><i class="ccdot"></i>${esc(c.name)}<b>${money(byC.get(c.id)||0)}</b></button>`).join("")+
+    (byC.get("")>0||spCard===""?`<button type="button" data-spc="" class="${spCard===""?"on":""}">Không ghi thẻ<b>${money(byC.get("")||0)}</b></button>`:"")+`</div>`:"";
+  const byDay={};for(const e of shown)(byDay[e.date]??=[]).push(e);
   const days=Object.keys(byDay).sort().reverse();
-  $("#spList").innerHTML=days.length?days.map(d=>{
+  const ctag=e=>{const c=e.type==="chi"&&cardOf(e);return c?` <small class="exc" style="--cc:${cardColor(c)}"><i class="ccdot"></i>${esc(c.name)}</small>`:""};
+  $("#spList").innerHTML=cbar+(days.length?days.map(d=>{
     const arr=byDay[d],dt=arr.filter(e=>e.type==="chi").reduce((a,e)=>a+n(e.amount),0);
     return `<div class="daygrp"><span>${DOW[parseD(d).getDay()]} ${d}</span><span>${dt?"chi "+money(dt):""}</span></div>`+
-      arr.map(e=>`<div class="exrow" data-ex="${e.id}"><span class="tag s-kho">${esc(e.cat)}</span><span>${esc(e.note||"")}</span><span class="a ${e.type==="thu"?"pos":""}">${e.type==="thu"?"+":"-"}${money(n(e.amount))}</span></div>`).join("");
-  }).join(""):emptyBox("Tháng này chưa có khoản nào","🧾","+ Ghi khoản đầu tiên","spend","Ghi chi tiêu hoặc tiền thu để biết cuối tháng còn lại bao nhiêu.");
+      arr.map(e=>`<div class="exrow" data-ex="${e.id}"><span class="tag s-kho">${esc(e.cat)}</span><span class="exn">${esc(e.note||"")}${ctag(e)}</span><span class="a ${e.type==="thu"?"pos":""}">${e.type==="thu"?"+":"-"}${money(n(e.amount))}</span></div>`).join("");
+  }).join(""):spCard!==null?`<p class="muted" style="padding:14px 20px;margin:0">Không có khoản chi nào với thẻ này.</p>`:emptyBox("Tháng này chưa có khoản nào","🧾","+ Ghi khoản đầu tiên","spend","Ghi chi tiêu hoặc tiền thu để biết cuối tháng còn lại bao nhiêu."));
   $$("#spList [data-ex]").forEach(r=>r.onclick=()=>openExpense(r.dataset.ex));
+  $$("#spList [data-spc]").forEach(b=>b.onclick=()=>{const k=b.dataset.spc;spCard=k==="*"||spCard===k?null:k;renderSpend()});
 }
-$("#spPrev").onclick=()=>{spM=mShift(spM,-1);renderSpend()};
-$("#spNext").onclick=()=>{spM=mShift(spM,1);renderSpend()};
+$("#spPrev").onclick=()=>{spM=mShift(spM,-1);spCard=null;renderSpend()};
+$("#spNext").onclick=()=>{spM=mShift(spM,1);spCard=null;renderSpend()};
 $("#spForm").onsubmit=e=>{
   e.preventDefault();const f=e.target;
-  DB.expenses.push({id:uid(),date:f.date.value||today(),type:f.type.value,amount:n(f.amount.value),cat:f.cat.value,note:f.note.value.trim()});
+  DB.expenses.push({id:uid(),date:f.date.value||today(),type:f.type.value,amount:n(f.amount.value),cat:f.cat.value,note:f.note.value.trim(),...(f.type.value==="chi"&&lastCardId()?{card:lastCardId()}:{})});
   save();spM=monthOf(f.date.value||today());f.amount.value="";f.note.value="";renderSpend();f.amount.focus();
 };
 let exCur=null;
 function openExpense(id){
   exCur=DB.expenses.find(e=>e.id===id);if(!exCur)return;
   const f=$("#exForm");f.date.value=exCur.date;f.type.value=exCur.type;f.amount.value=exCur.amount;f.note.value=exCur.note||"";
-  fillCats(f.cat,exCur.cat);$("#exDlg").showModal();
+  fillCats(f.cat,exCur.cat);fillCardSel(f.card,exCur.card);exCardVis();$("#exDlg").showModal();
 }
 $("#exForm").onsubmit=e=>{
   e.preventDefault();const f=e.target;
   exCur=DB.expenses.find(x=>x.id===exCur.id)||(DB.expenses.push(exCur),exCur); // đồng bộ có thể đã thay object lúc đang mở
   Object.assign(exCur,{date:f.date.value,type:f.type.value,amount:n(f.amount.value),cat:f.cat.value,note:f.note.value.trim()});
+  if(f.type.value==="chi"&&f.card.value){if(exCur.card!==f.card.value){exCur.card=f.card.value;setLastCard(exCur.card)}}else delete exCur.card;
   save();$("#exDlg").close();renderSpend();
 };
+// ô Thẻ chỉ hiện với khoản Chi khi đã có thẻ (hoặc khoản này đã có thẻ)
+function exCardVis(){const f=$("#exForm");f.card.closest("label").classList.toggle("hidden",f.type.value!=="chi"||(!useCards().length&&!f.card.value))}
+$("#exForm").type.addEventListener("change",exCardVis);
 $("#exDel").onclick=()=>{if(exCur){delUndo("expenses",exCur,"Đã xoá khoản chi",renderSpend);$("#exDlg").close()}};
 // ngân sách
 function bgRow(name,limit,locked){

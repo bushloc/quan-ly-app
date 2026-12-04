@@ -21,7 +21,7 @@ function updateBadges(){
   const nowM=mKey(new Date());
   const ship=ordersOf(DB.items.filter(i=>i.status!=="kho")).filter(o=>o.stage==="ship").length;
   let late=0,due=0;
-  for(const c of cards().filter(c=>c.name)){const [st]=cardState(c,nowM);if(st==="late")late++;else if(st==="soon")due++}
+  for(const c of ccCards()){const [st]=cardState(c,nowM);if(st==="late")late++;else if(st==="soon")due++}
   const fx=fxRows(nowM).filter(r=>!r.paid).length;
   const v={ebay:[ship,ship?"warn":""],spend:[late+due+fx,late?"bad":"warn"],work:[DB.clock?1:0,"go"]};
   for(const b of $$("#side button[data-mod]")){

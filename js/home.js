@@ -102,7 +102,7 @@ function renderHome(){
   const todo=[],nowM=mKey(new Date());
   const ship=ordersOf(DB.items.filter(i=>i.status!=="kho")).filter(o=>o.stage==="ship");
   if(ship.length){const w=Math.max(0,...ship.map(o=>daysAgo(o.f.saleDate)||0));todo.push([w>=2?"bad":"go","📮",`${ship.length} đơn cần ship`,w?`chờ ${w} ngày`:"hôm nay","ebay:ship"])}
-  for(const c of cards().filter(c=>c.name)){const [st,lb]=cardState(c,nowM);if(st==="late"||st==="soon")todo.push([st==="late"?"bad":"warn","💳",`Trả thẻ ${c.name}`,lb,"spend",c.id])}
+  for(const c of ccCards()){const [st,lb]=cardState(c,nowM);if(st==="late"||st==="soon")todo.push([st==="late"?"bad":"warn","💳",`Trả thẻ ${c.name}`,lb,"spend",c.id])}
   // cùng nguồn fxRows với tab Thu & Chi: bấm Trả ở đó là hết nhắc ở đây
   const fxU=fxRows(nowM).filter(r=>!r.paid);
   for(const r of fxU.filter(r=>r.due)){const [st,lb]=fxState(r,nowM);if(st==="late"||st==="soon")todo.push([st==="late"?"bad":"warn","",`Trả ${r.name}`,lb,"spend"])}

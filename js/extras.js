@@ -57,7 +57,7 @@ function renderToday(){
   const lim=n(S().otAfter)||40,toOt=wc.h+(S().leaveOt?wc.hol+wc.pto:0);
   const {cur,next}=checkFor(t),ck=cur&&cur.pay>=t?cur:next,ckN=ck?payNet(ck,calc,netRatio(calc)):null;
   const ship=ordersOf(DB.items.filter(i=>i.status!=="kho")).filter(o=>o.stage==="ship").length;
-  const nowM=mKey(d),cds=cards().filter(c=>c.name).map(c=>[c,cardState(c,nowM)]).filter(([,s])=>s[0]==="late"||s[0]==="soon");
+  const nowM=mKey(d),cds=ccCards().map(c=>[c,cardState(c,nowM)]).filter(([,s])=>s[0]==="late"||s[0]==="soon");
   const fx=fxRows(nowM).filter(r=>!r.paid).length;
   const spent=DB.expenses.filter(e=>e.type==="chi"&&e.date===t),sp=spent.reduce((a,e)=>a+n(e.amount),0);
   let clk;

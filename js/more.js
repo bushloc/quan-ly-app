@@ -31,7 +31,7 @@ const curMod=()=>{const d=$("main>div[id^=mod-]:not(.hidden)");return d?d.id.sli
 function badgeCount(){
   if(typeof DB==="undefined"||!DB.items)return 0;
   const nowM=mKey(new Date());let c=ordersOf(DB.items.filter(i=>i.status!=="kho")).filter(o=>o.stage==="ship").length;
-  for(const x of cards().filter(x=>x.name)){const [st]=cardState(x,nowM);if(st==="late"||st==="soon")c++}
+  for(const x of ccCards()){const [st]=cardState(x,nowM);if(st==="late"||st==="soon")c++}
   return c;
 }
 let lastBadge=-1;
@@ -399,13 +399,15 @@ function noteSug(q,type){const u=unacc(q.trim());let a=noteBook().filter(o=>(o.t
   return a.sort((x,y)=>y.n-x.n||y.last.localeCompare(x.last)).slice(0,5)}
 // mẫu: cùng danh mục + số tiền + nơi mua, ghi ≥2 lần trong 120 ngày
 function qaTemplates(){const since=addDays(today(),-120),m=new Map();
-  for(const e of DB.expenses){if(e.type!=="chi"||e.date<since)continue;const k=e.cat+"|"+n(e.amount)+"|"+unacc(e.note||"");const o=m.get(k)||{cat:e.cat,amount:n(e.amount),note:(e.note||"").trim(),n:0,last:""};o.n++;if(e.date>=o.last)o.last=e.date;m.set(k,o)}
+  for(const e of DB.expenses){if(e.type!=="chi"||e.date<since)continue;const k=e.cat+"|"+n(e.amount)+"|"+unacc(e.note||"");const o=m.get(k)||{cat:e.cat,amount:n(e.amount),note:(e.note||"").trim(),n:0,last:""};o.n++;if(e.date>=o.last){o.last=e.date;o.card=e.card||""}m.set(k,o)}
   return [...m.values()].filter(o=>o.n>=2).sort((a,b)=>b.n-a.n||b.last.localeCompare(a.last)).slice(0,4)}
 function addExpense(x,label){
   const e={id:uid(),date:x.date||today(),type:x.type||"chi",amount:n(x.amount),cat:x.cat,note:(x.note||"").trim()};
+  // thẻ: theo khoản mẫu nếu có, không thì thẻ dùng lần trước (chỉ khoản chi)
+  {const cid=e.type==="chi"?(x.card!==undefined?x.card:lastCardId()):"";if(cid&&useCards().some(c=>c.id===cid))e.card=cid}
   DB.expenses.push(e);save();if(typeof spM!=="undefined")spM=monthOf(e.date);
   const re=()=>{const m=curMod();if(m==="spend")renderSpend();else if(m==="home")renderHome();else if(typeof renderToday==="function"&&m==="today")renderToday()};re();
-  toast(`${label||"Đã thêm"} ${e.type==="thu"?"+":""}${money(e.amount)} · ${e.cat}${e.note?" · "+e.note:""}`,()=>{const i=DB.expenses.findIndex(y=>y.id===e.id);if(i>=0){DB.expenses.splice(i,1);save();re()}});
+  toast(`${label||"Đã thêm"} ${e.type==="thu"?"+":""}${money(e.amount)} · ${e.cat}${e.note?" · "+e.note:""}${cardOf(e)?" · 💳 "+cardOf(e).name:""}`,()=>{const i=DB.expenses.findIndex(y=>y.id===e.id);if(i>=0){DB.expenses.splice(i,1);save();re()}});
   return e}
 function qaShort(){const box=$("#qaShort");if(!box)return;
   const t=qaTemplates(),last=DB.expenses[DB.expenses.length-1];
@@ -414,7 +416,7 @@ function qaShort(){const box=$("#qaShort");if(!box)return;
   box.classList.toggle("hidden",!box.innerHTML);box._t=t;box._last=last}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!b)return;const box=b.closest(".qashort");
   const k=b.dataset.qt,o=k==="last"?box._last:box._t[+k];if(!o)return;
-  addExpense({type:k==="last"?o.type:"chi",amount:o.amount,cat:o.cat,note:o.note,date:today()},k==="last"?"Đã ghi lại":"Đã thêm");
+  addExpense({type:k==="last"?o.type:"chi",amount:o.amount,cat:o.cat,note:o.note,date:today(),...(o.card?{card:o.card}:{})},k==="last"?"Đã ghi lại":"Đã thêm");
   if(box.id==="qaSheetShort")qaClose()});
 
 {
@@ -426,11 +428,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
     <div class="qas-note"><input id="qaNote" placeholder="Nơi mua / ghi chú (tuỳ chọn)" autocomplete="off" enterkeyhint="done"><div class="qas-sug" id="qaSug"></div></div>
     <div class="qashort qas-short" id="qaSheetShort"></div>
     <div class="qas-cats" id="qaCats"></div>
+    <div class="qas-card" id="qaCard"></div>
     <div class="qas-days" id="qaDays"><button type="button" data-qd="0" class="on">Hôm nay</button><button type="button" data-qd="-1">Hôm qua</button><label class="qas-dp"><span id="qaDpL">📅 Ngày khác</span><input type="date" id="qaDate"></label></div>
     <div class="qas-kp" id="qaKp">${["1","2","3","4","5","6","7","8","9",".","0","⌫"].map(k=>`<button type="button" data-qk="${k}">${k}</button>`).join("")}</div>
     <button type="button" class="btn primary qas-save" id="qaSave" disabled>Lưu</button>
   </div></div>`);
-  const sh=$("#qaSheet"),st={type:"chi",amt:"",cat:"",date:today(),catHand:false};
+  const sh=$("#qaSheet"),st={type:"chi",amt:"",cat:"",date:today(),catHand:false,card:""};
   const amtV=()=>parseFloat(st.amt||"0")||0;
   function paint(){
     $$("#qaSheet [data-qty]").forEach(b=>b.classList.toggle("on",b.dataset.qty===st.type));
@@ -438,16 +441,21 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
     const a=st.amt||"0",[i,d]=a.split(".");$("#qaAmt b").textContent=(+i).toLocaleString("en-US")+(d!==undefined?"."+d:"");
     const cats=catOrder(st.type);if(!st.cat||!DB.cats.includes(st.cat))st.cat=cats[0]||"Khác";
     $("#qaCats").innerHTML=cats.map(c=>`<button type="button" data-qc="${esc(c)}" class="${c===st.cat?"on":""}"><span>${catIc(c)}</span><em>${esc(c)}</em></button>`).join("");
+    // chọn thẻ (chỉ khoản Chi): 1 hàng chip cuộn ngang, mặc định thẻ lần trước
+    {const cs=useCards(),box=$("#qaCard");if(st.card&&!cs.some(c=>c.id===st.card))st.card="";
+     box.innerHTML=st.type!=="chi"?"":cs.length?`<span class="qcl">💳</span>`+cs.map(c=>`<button type="button" data-qcard="${esc(c.id)}" class="${st.card===c.id?"on":""}" style="--cc:${cardColor(c)}"><i class="ccdot"></i>${esc(cardLabel(c))}</button>`).join("")+`<button type="button" data-qcard="" class="${st.card?"":"on"}">Không ghi thẻ</button>`
+       :`<span class="qcl">💳</span><button type="button" data-qcardset>+ Thêm thẻ để chọn khi chi</button>`;
+     box.classList.toggle("hidden",!box.innerHTML)}
     const t=today(),y=addDays(t,-1);$$("#qaDays [data-qd]").forEach(b=>b.classList.toggle("on",addDays(t,+b.dataset.qd)===st.date));
     const other=st.date!==t&&st.date!==y;$(".qas-dp").classList.toggle("on",other);$("#qaDpL").textContent=other?"📅 "+dm(st.date):"📅 Ngày khác";
-    const v=amtV();$("#qaSave").disabled=!(v>0);$("#qaSave").textContent=v>0?`Lưu ${st.type==="thu"?"+":""}${money(v)} · ${st.cat}`:"Nhập số tiền";
+    const v=amtV(),cn=st.type==="chi"&&st.card?(useCards().find(c=>c.id===st.card)||{}).name:"";$("#qaSave").disabled=!(v>0);$("#qaSave").textContent=v>0?`Lưu ${st.type==="thu"?"+":""}${money(v)} · ${st.cat}${cn?" · "+cn:""}`:"Nhập số tiền";
     sug();
   }
   function sug(){const q=$("#qaNote").value,a=noteSug(q,st.type);
     $("#qaSug").innerHTML=a.map((o,i)=>`<button type="button" data-qs="${i}"><span>${catIc(o.cat)}</span>${esc(o.note)}</button>`).join("");$("#qaSug")._a=a;
     const sbox=$("#qaSheetShort");if(st.type==="chi"&&!st.amt&&!q){qaShortInto(sbox)}else sbox.innerHTML="";sbox.classList.toggle("hidden",!sbox.innerHTML)}
   function qaShortInto(box){const t=qaTemplates();box._t=t;box._last=null;box.innerHTML=t.map((o,i)=>`<button type="button" class="qsc" data-qt="${i}"><span>${catIc(o.cat)}</span><b>${money(o.amount)}</b><em>${esc(o.note||o.cat)}</em></button>`).join("")}
-  window.qaOpen=(type)=>{st.type=type||"chi";st.amt="";st.cat="";st.catHand=false;st.date=today();$("#qaNote").value="";
+  window.qaOpen=(type)=>{st.type=type||"chi";st.amt="";st.cat="";st.catHand=false;st.date=today();st.card=lastCardId();$("#qaNote").value="";
     try{const c=localStorage.getItem("lastCat");if(c&&DB.cats.includes(c)&&st.type==="chi")st.cat=c}catch(e){}
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     sh.classList.remove("hidden");sh.setAttribute("aria-hidden","false");requestAnimationFrame(()=>sh.classList.add("on"));document.documentElement.classList.add("qa-lock");paint()};
@@ -460,19 +468,21 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
       else{const [i,d]=a.split(".");if(d!==undefined){if(d.length<2)a+=v}else if(i.length<7)a=(a==="0"?"":a)+v}
       st.amt=a;navigator.vibrate&&navigator.vibrate(6);paint();return}
     const c=e.target.closest("[data-qc]");if(c){st.cat=c.dataset.qc;st.catHand=true;try{if(st.type==="chi")localStorage.setItem("lastCat",st.cat)}catch(x){}paint();return}
+    const cb=e.target.closest("[data-qcard]");if(cb){st.card=cb.dataset.qcard;paint();return}
+    if(e.target.closest("[data-qcardset]")){qaClose();showMod("set");setTimeout(()=>{openSet("cardSet");$("#cardSet").scrollIntoView({block:"start"})},0);return}
     const d=e.target.closest("[data-qd]");if(d){st.date=addDays(today(),+d.dataset.qd);paint();return}
     const s=e.target.closest("[data-qs]");if(s){const o=$("#qaSug")._a[+s.dataset.qs];if(o){$("#qaNote").value=o.note;if(DB.cats.includes(o.cat)){st.cat=o.cat;st.catHand=true}$("#qaNote").blur();paint()}return}
   });
   $("#qaNote").addEventListener("input",()=>{if(!st.catHand){const c=qCat($("#qaNote").value);if(c)st.cat=c}paint()});
   $("#qaNote").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#qaNote").blur()}});
   $("#qaDate").addEventListener("change",()=>{if($("#qaDate").value){st.date=$("#qaDate").value;paint()}});
-  $("#qaSave").onclick=()=>{const v=amtV();if(!(v>0))return;addExpense({type:st.type,amount:v,cat:st.cat,note:$("#qaNote").value,date:st.date});qaClose()};
+  $("#qaSave").onclick=()=>{const v=amtV();if(!(v>0))return;if(st.type==="chi")setLastCard(st.card);addExpense({type:st.type,amount:v,cat:st.cat,note:$("#qaNote").value,date:st.date,card:st.type==="chi"?st.card:""});qaClose()};
   // bàn phím máy tính
   addEventListener("keydown",e=>{if(sh.classList.contains("hidden")||e.target===$("#qaNote"))return;
     if(e.key==="Escape"){qaClose();return}if(e.key==="Enter"){$("#qaSave").click();return}
     const m={Backspace:"⌫",",":".",".":"."};const k=/^\d$/.test(e.key)?e.key:m[e.key];if(k){e.preventDefault();const b=$(`#qaKp [data-qk="${k}"]`);b&&b.click()}});
   // vuốt xuống để đóng
-  {let y0=null;const p=$(".qas-p");p.addEventListener("touchstart",e=>{if(e.target.closest("#qaNote,.qas-cats,.qas-sug,.qashort"))return;y0=e.touches[0].clientY},{passive:true});
+  {let y0=null;const p=$(".qas-p");p.addEventListener("touchstart",e=>{if(e.target.closest("#qaNote,.qas-cats,.qas-sug,.qashort,.qas-card"))return;y0=e.touches[0].clientY},{passive:true});
    p.addEventListener("touchmove",e=>{if(y0==null)return;const d=e.touches[0].clientY-y0;if(d>0)p.style.transform=`translateY(${d}px)`},{passive:true});
    p.addEventListener("touchend",e=>{if(y0==null)return;const d=(e.changedTouches[0].clientY-y0);y0=null;p.style.transform="";if(d>90)qaClose()},{passive:true})}
 

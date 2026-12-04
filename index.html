@@ -144,8 +144,8 @@
     <p class="hint">Áp cho mọi tháng. Số tiền điền ở tab Thu & Chi (tự gợi ý số tháng trước).</p>
   </div>
   <div class="card" id="cardSet">
-    <h3 style="margin-top:0">Thẻ tín dụng</h3>
-    <p class="muted" style="margin-top:0">Lưu ngày due hằng tháng để nhắc trong tab Thu & Chi. Không lưu số thẻ, chỉ 4 số cuối (tuỳ chọn).</p>
+    <h3 style="margin-top:0">Thẻ tín dụng &amp; debit</h3>
+    <p class="muted" style="margin-top:0">Chọn thẻ khi ghi chi ở tab Thu &amp; Chi. Thẻ tín dụng: lưu ngày due để nhắc trả. Thẻ debit: không nhắc. Không lưu số thẻ, chỉ 4 số cuối (tuỳ chọn).</p>
     <div id="ccList"></div>
     <button type="button" class="btn" id="ccAdd">+ Thêm thẻ</button>
   </div>
@@ -298,6 +298,7 @@
       <label>Số tiền ($)<input name="amount" type="number" step="0.01" min="0" required></label>
       <label>Danh mục<select name="cat"></select></label>
       <label>Ghi chú<input name="note"></label>
+      <label>Thẻ<select name="card"></select></label>
     </div>
     <div class="df"><button type="button" class="btn danger" id="exDel">Xoá</button><div class="row"><button type="button" class="btn" data-close-dlg="exDlg">Huỷ</button><button class="btn primary">Lưu</button></div></div>
   </form>

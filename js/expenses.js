@@ -115,9 +115,15 @@ const CARDC=["#3b82f6","#f97316","#10b981","#a855f7","#ec4899","#06b6d4","#eab30
 function cardColor(c){if(!c.color){const used=new Set(cards().map(x=>x.color).filter(Boolean));c.color=CARDC.find(x=>!used.has(x))||CARDC[Math.max(0,cards().indexOf(c))%CARDC.length];save()}return c.color}
 const cardOf=e=>e&&e.card?cards().find(c=>c.id===e.card&&c.name)||null:null;
 const cardLabel=c=>c.name+(c.last4?" ••"+c.last4:"");
-// thẻ mặc định = thẻ chọn lần trước trên máy này ("none" = lần trước chọn Không ghi thẻ)
-function lastCardId(){try{const id=localStorage.getItem("lastCard");return id&&useCards().some(c=>c.id===id)?id:""}catch(e){return ""}}
-function setLastCard(id){try{localStorage.setItem("lastCard",id||"none")}catch(e){}}
+/* thẻ mặc định (v1.9.90) = thẻ của khoản chi ghi gần nhất có chọn thẻ, lấy từ dữ liệu nên mọi máy giống nhau.
+   "Gần nhất" = lúc ghi (id bắt đầu bằng giờ ghi, xem uid()), không phải ngày của khoản; id lạ thì dùng ngày. */
+const exT=e=>{const m=/^[0-9a-z]{8}/.exec(String(e.id||""));const t=m?parseInt(m[0],36):NaN;return t>1.5e12&&t<4e12?t:(parseD(e.date)||new Date(0)).getTime()};
+function lastCardId(){
+  const ok=new Set(useCards().map(c=>c.id));let best=null,bt=-1;
+  for(const e of DB.expenses){if(e.type!=="chi"||!e.card||!ok.has(e.card))continue;const t=exT(e);if(t>=bt){bt=t;best=e.card}}
+  return best||"";
+}
+function setLastCard(){} // không còn lưu theo máy (v1.9.90)
 /* Chi theo thẻ trong 1 tháng: chỉ khoản chi thường (chi cố định + trả thẻ không tính, tránh cộng trùng).
    Dùng chung cho ô "Chi theo thẻ" ở Thu & Chi và Tổng quan. Thẻ theo ABC, "Không ghi thẻ" cuối. */
 function cardSpend(mk){

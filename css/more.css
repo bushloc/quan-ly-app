@@ -444,3 +444,15 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 @media(min-width:761px){.ccset{grid-template-columns:2fr 1fr 1fr 1fr 2fr auto}}
 .ccset.debit .ccdueL{display:none}
 @media(max-width:760px){.ccset{grid-template-columns:1fr 1fr 1fr}.ccset label:first-child{grid-column:1/-1}.ccset label:nth-child(4){grid-column:auto}.ccset label:nth-child(5){grid-column:span 2}.ccset [data-ccdel]{min-height:44px}}
+
+/* v1.9.89 ô Chi theo thẻ (Thu & Chi + Tổng quan) */
+.cbcard .chd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.cbcard .chd h3{margin:0;font-size:16px;color:var(--text);font-weight:700}
+.cbcard .cbtot{font-size:18px;font-variant-numeric:tabular-nums}
+.cblist{display:flex;flex-direction:column;gap:8px}
+.cbrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);border-left:4px solid var(--cc,var(--muted));background:color-mix(in srgb,var(--cc,var(--muted)) 7%,transparent);color:var(--text);border-radius:14px;padding:10px 12px;font:inherit;cursor:pointer}
+.cbrow.on{border-color:var(--cc,var(--accent));background:color-mix(in srgb,var(--cc,var(--accent)) 18%,transparent)}
+.cbrow.none{opacity:.85}
+.cbn{display:flex;align-items:center;gap:2px;min-width:0}.cbn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.cbn small{color:var(--muted);margin-left:6px;font-size:12px}
+.cbv{text-align:right;display:flex;flex-direction:column;line-height:1.2}.cbv b{font-size:17px;font-variant-numeric:tabular-nums}.cbv small{color:var(--muted);font-size:11.5px}
+.cbbar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}.cbbar i{display:block;height:100%;border-radius:99px;background:var(--cc,var(--muted))}
+.spfilt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--cc,var(--accent)) 12%,transparent)}.spfilt .btn{min-height:36px;padding:0 12px}

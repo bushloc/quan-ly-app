@@ -335,7 +335,9 @@ function recapHtml(mk){
   const rh=renderHome;renderHome=function(){const r=rh.apply(this,arguments);
     const old=$("#homeRecap");if(old)old.remove();
     const t=today(),pm=mShift(monthOf(t),-1),day=+t.slice(8);
-    const show=window.RECAP_FORCE||(day<=10&&S().recapSeen!==pm);
+    // tháng đó không có thu/chi/giờ làm/đơn bán thì không hiện (tránh thẻ toàn $0.00)
+    const ps=monthStats(pm,calcShifts()),hasData=ps.ebay||ps.wage||ps.thu||ps.chi||ps.sold||ps.hrs;
+    const show=window.RECAP_FORCE||(day<=10&&S().recapSeen!==pm&&hasData);
     if(show)$("#homeTodo").insertAdjacentHTML("beforebegin",recapHtml(pm));
     return r};
   document.addEventListener("click",e=>{if(e.target.closest("[data-rx]")){S().recapSeen=mShift(monthOf(today()),-1);save();const c=$("#homeRecap");c&&c.remove()}});

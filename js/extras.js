@@ -182,3 +182,21 @@ if(window.visualViewport){
   vv.addEventListener("resize",fix);vv.addEventListener("scroll",fix);
   const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.apply(this,arguments);fix()};
 }
+
+/* v1.9.91: chỉ trên app PC (Electron): so phiên bản với bản web (GitHub Pages, cùng mã nguồn).
+   Bản web mới hơn → hiện dải báo ở trên cùng + dòng ở Cài đặt; không tự cập nhật, không đụng dữ liệu. */
+{
+  const isPC=!!(window.api&&window.api.info&&window.api.info.electron),URL_V="https://bushloc.github.io/quan-ly-app/js/storage.js";
+  const vn=v=>String(v||"").split(".").map(x=>+x||0),newer=(a,b)=>{const x=vn(a),y=vn(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+  let webVer="";
+  const show=()=>{
+    const b=$("#updBar");if(b)b.remove();
+    const sv=$("#appVer");if(sv)sv.textContent="Phiên bản "+APP_VER+(webVer&&newer(webVer,APP_VER)?` · có bản mới ${webVer} (iPhone đã dùng)`:"");
+    if(!webVer||!newer(webVer,APP_VER))return;
+    let hid="";try{hid=localStorage.getItem("updHide")||""}catch(e){}if(hid===webVer)return;
+    document.body.insertAdjacentHTML("afterbegin",`<div id="updBar" class="updbar"><span>🆕 Có bản mới <b>v${esc(webVer)}</b> (máy này v${APP_VER}). Build lại exe từ file zip mới nhất để PC giống iPhone.</span><button type="button" class="btn" id="updX" aria-label="Ẩn">✕</button></div>`);
+    $("#updX").onclick=()=>{try{localStorage.setItem("updHide",webVer)}catch(e){}$("#updBar").remove()};
+  };
+  const check=async()=>{try{const r=await fetch(URL_V+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=/APP_VER="([\d.]+)"/.exec(await r.text());if(m){webVer=m[1];show()}}catch(e){}};
+  if(isPC){setTimeout(check,4000);setInterval(check,6*3600e3);const rs=renderSet;renderSet=function(){const r=rs.apply(this,arguments);show();return r}}
+}

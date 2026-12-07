@@ -73,8 +73,8 @@ function renderFixed(){
   const rows=fxRows(spM),tot=rows.reduce((a,r)=>a+n(r.amt),0),paidN=rows.filter(r=>r.paid).length;
   $("#fxCard").innerHTML=`<div class="chd"><h3>Chi cố định</h3><span class="muted">${rows.length?`Đã trả ${paidN}/${rows.length} · `:""}<b>${money(tot)}</b></span></div>`+
     (rows.length?`<div class="bar thin"><i style="width:${paidN/rows.length*100}%"></i></div>`+rows.map((r,k)=>`<div class="lrow fxrow${r.paid?" paid":""}" data-fx="${k}" style="--g:${FXM[r.cat].c}"><span class="fxN" title="${FXM[r.cat].l}"><i class="gdot"></i><span class="fxt"><span class="fxnm">${esc(r.name)}</span>${(()=>{const [st,lb]=fxState(r,spM);return lb&&!r.paid?`<small class="fxdue ${st}">${lb}</small>`:""})()}</span></span><input class="fxAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(r.amt)}" placeholder="${r.sug!==""?n(r.sug).toFixed(2):"0.00"}" aria-label="Số tiền ${esc(r.name)}"><button type="button" class="pt${r.paid?" on":""}" data-fxpaid aria-pressed="${r.paid}">${r.paid?"Đã trả":"Trả"}</button></div>`).join("")
-      :emptyBox("Chưa có khoản cố định","🏠","+ Thêm khoản","fx","Tiền nhà, điện nước, bảo hiểm… mỗi tháng bấm Trả là xong.").replace('class="emp"','class="emp sm"'))+
-    `<p class="hint">Số mờ là gợi ý theo tháng trước, bấm Trả là lấy số đó. Thêm, đổi tên, đổi nhóm ở <a href="#" id="fxGo">Cài đặt</a>.</p>`;
+      :`<div class="emp1"><span class="muted">Chưa có khoản cố định (tiền nhà, điện nước…)</span><button type="button" class="btn" data-emp="fx">+ Thêm</button></div>`)+
+    (rows.length?`<p class="hint">Số mờ là gợi ý theo tháng trước, bấm Trả là lấy số đó. Thêm, đổi tên, đổi nhóm ở <a href="#" id="fxGo">Cài đặt</a>.</p>`:`<a href="#" id="fxGo" class="hidden"></a>`);
   $$("#fxCard [data-fx]").forEach(el=>{
     const row=rows[+el.dataset.fx],inp=el.querySelector(".fxAmt");
     inp.oninput=inp.onchange=ev=>{const v=ev.target.value,e=fxRec(row,spM);e.amount=v===""?"":n(v);save();if(ev.type==="change")renderSpend()};
@@ -167,7 +167,7 @@ function renderCards(){
         `<input class="ccAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.amount==null?"":p.amount)}" placeholder="Số tiền" aria-label="Số tiền trả ${esc(c.name)}">`+
         `<button type="button" class="pt${p.paid?" on":""}" data-ccpaid aria-pressed="${!!p.paid}">${p.paid?"Đã trả":"Trả"}</button></div>`}).join("")
       +`<p class="hint">Chỉ nhắc ngày Due, không tính vào chi/thu. Sửa tên, 4 số cuối, due ở <a href="#" id="ccGo">Cài đặt</a>.</p>`
-      :emptyBox("Chưa có thẻ tín dụng","💳","+ Thêm thẻ","cc","Thêm thẻ để app nhắc ngày Due mỗi tháng.").replace('class="emp"','class="emp sm"'));
+      :`<div class="emp1"><span class="muted">Chưa có thẻ tín dụng để nhắc Due</span><button type="button" class="btn" data-emp="cc">+ Thêm</button></div>`);
   if($("#ccGo"))$("#ccGo").onclick=e=>{e.preventDefault();showMod("set");$("#cardSet").scrollIntoView({block:"start"})};
   $$("#ccCard [data-cc]").forEach(r=>{
     const c=cs.find(x=>x.id===r.dataset.cc);
@@ -242,7 +242,7 @@ function renderSpend(){
   const f=$("#spForm");
   if(!f.date.value)f.date.value=today();
   fillCats(f.cat,f.cat.value);
-  $("#spBars").innerHTML=budgetBars(spM)||emptyBox("Chưa đặt ngân sách","🎯","","","Bấm “Chỉnh ngân sách” để đặt mức chi mỗi danh mục.").replace('class="emp"','class="emp sm"');
+  $("#spBars").innerHTML=budgetBars(spM)||`<p class="muted" style="margin:0">Chưa đặt ngân sách. Bấm “Chỉnh ngân sách” để đặt mức chi mỗi danh mục.</p>`;
   // ô "Chi theo thẻ" (nổi bật, dưới ô Ghi khoản mới) + lọc danh sách theo thẻ
   const chiL=list.filter(e=>e.type==="chi"),cs=cardSpend(spM);
   if(spCard!==null&&!cs.rows.some(r=>r.key===spCard))spCard=null;

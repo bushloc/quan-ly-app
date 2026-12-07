@@ -46,6 +46,8 @@
   <div class="hero" id="homeHero"></div>
   <button type="button" class="card hrs" id="homeHours" data-go="work"></button>
   <div class="card hsec cbcard hidden" id="homeCards"></div>
+  <!-- v1.9.91: phần chi tiết gập lại (J thấy Tổng quan quá dài, số Thu/Chi lặp nhiều chỗ) -->
+  <details class="hmore" id="homeMore"><summary><span>Xem thêm</span><small>Ngân sách · Chi cố định · Biểu đồ · Tổng kết năm · eBay cả năm</small></summary>
   <div class="grid2 hsec">
     <div class="card"><h3 id="homeBudgetTitle">Ngân sách</h3><div id="homeBudget"></div></div>
     <div class="card"><h3>Chi cố định</h3><div id="homeFixed"></div></div>
@@ -55,6 +57,7 @@
     <div class="card"><h3 id="homeDonutTitle">Chi theo danh mục</h3><div id="homeDonut"></div></div>
   </div>
   <div class="card hsec" id="homeYear"></div>
+  </details>
 </div>
 
 <div id="mod-inv" class="hidden"></div>
@@ -111,6 +114,7 @@
     </form>
   </div>
   <div class="card cbcard hidden" id="cbCard"></div>
+  <div class="card splist" style="padding:0;overflow:hidden"><div id="spList"></div></div>
   <div class="grid2 sp-top">
     <div class="card" id="fxCard"></div>
     <div class="card" id="ccCard"></div>
@@ -119,7 +123,6 @@
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Ngân sách theo danh mục</h3><button class="btn" id="spBudgetEdit">Chỉnh ngân sách</button></div>
     <div id="spBars"></div>
   </div>
-  <div class="card" style="padding:0;overflow:hidden"><div id="spList"></div></div>
 </div>
 
 <div id="mod-work" class="hidden">

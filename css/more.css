@@ -456,3 +456,19 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 .cbv{text-align:right;display:flex;flex-direction:column;line-height:1.2}.cbv b{font-size:17px;font-variant-numeric:tabular-nums}.cbv small{color:var(--muted);font-size:11.5px}
 .cbbar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}.cbbar i{display:block;height:100%;border-radius:99px;background:var(--cc,var(--muted))}
 .spfilt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--cc,var(--accent)) 12%,transparent)}.spfilt .btn{min-height:36px;padding:0 12px}
+
+/* v1.9.91 gọn app */
+.hmore{margin-top:4px}
+.hmore>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:14px}
+.hmore>summary::-webkit-details-marker{display:none}
+.hmore>summary span{font-weight:700;font-size:15px}.hmore>summary span::after{content:" ▾";color:var(--muted)}
+.hmore[open]>summary span::after{content:" ▴"}
+.hmore>summary small{color:var(--muted);font-size:12.5px}
+#homeTodo .todo-ok{display:none}
+#homeTodo:empty{display:none}
+.greet span i{font-style:normal}.greet span i.pos{color:var(--ok)}.greet span i.neg{color:var(--bad)}
+.greet em{display:inline}
+.emp1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}.emp1 .btn{min-height:38px;padding:0 14px;flex:none}
+.splist{margin-bottom:14px}
+.updbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--warnsoft);color:var(--text);border-bottom:1px solid var(--line);font-size:14px}
+.updbar .btn{min-height:32px;padding:0 10px}

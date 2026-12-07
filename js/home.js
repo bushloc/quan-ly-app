@@ -146,3 +146,7 @@ $("#homeYear").addEventListener("toggle",e=>{if(e.target.matches("details.ydet")
 $("#homeChart").addEventListener("click",e=>{const h=e.target.closest("[data-m]");if(h){homeM=h.dataset.m;renderHome()}});
 $("#hmPrev").onclick=()=>{homeM=mShift(homeM,-1);renderHome()};
 $("#hmNext").onclick=()=>{homeM=mShift(homeM,1);renderHome()};
+
+// "Xem thêm" ở Tổng quan: nhớ mở/đóng trên máy này
+{const d=$("#homeMore");if(d){try{d.open=localStorage.getItem("homeMore")==="1"}catch(e){}
+ d.addEventListener("toggle",()=>{try{localStorage.setItem("homeMore",d.open?"1":"0")}catch(e){}})}}

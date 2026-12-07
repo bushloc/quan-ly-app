@@ -114,7 +114,8 @@ function delUndo(arr,obj,label,rerender){
     const k=$$("#homeTodo .tdo").length,bad=$$("#homeTodo .tdo.bad").length;
     const d=new Date(),dow=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][d.getDay()];
     let el=$("#greet");if(!el){$("#homeTodo").insertAdjacentHTML("beforebegin",'<div id="greet" class="greet"></div>');el=$("#greet")}
-    el.innerHTML=`<b>${g}</b><span>${dow} ${d.getDate()}/${d.getMonth()+1} · ${k?`${k} việc cần để ý${bad?`, ${bad} đã trễ`:""}`:"hôm nay không có việc gấp"}</span><em>Xem trang Hôm nay ›</em>`;
+    // 1 khối 2 dòng: lời chào / ngày · tình trạng việc · Hôm nay › (ô "✓ Không có việc gấp" riêng đã bỏ)
+    el.innerHTML=`<b>${g}</b><span>${dow} ${d.getDate()}/${d.getMonth()+1} · ${k?`<i class="${bad?"neg":""}">${k} việc cần để ý${bad?`, ${bad} đã trễ`:""}</i>`:`<i class="pos">✓ không có việc gấp</i>`} · <em>Hôm nay ›</em></span>`;
     let ob=$("#onboard");const empty=!DB.items.length&&!DB.expenses.length&&!DB.shifts.length;let dis=false;try{dis=localStorage.getItem("obDone")==="1"}catch(e){}
     if(empty&&!dis){
       if(!ob){el.insertAdjacentHTML("afterend",'<div id="onboard" class="card onb"><h3>Bắt đầu nhanh</h3><div class="onb-s"><button type="button" class="btn" data-go="ebay" data-act="#new"><b>1</b> Thêm món hàng đầu tiên</button><button type="button" class="btn" data-go="spend" data-focus="#spForm [name=amount]"><b>2</b> Ghi khoản chi đầu tiên</button><button type="button" class="btn" data-go="work"><b>3</b> Nhập giờ làm / Clock In</button></div><button type="button" class="btn" id="obX">Để sau</button></div>');

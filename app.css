@@ -1359,6 +1359,47 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 .swbar{width:100%;border:0;font:inherit;cursor:pointer;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 10px);background:color-mix(in srgb,var(--accent) 22%,var(--solid))}
 .greet{cursor:default}
 
+/* ===== v1.9.94: giao diện Thu & Chi / Tổng quan ===== */
+/* 4) tiêu đề thẻ thống nhất: chữ đậm, màu chữ chính, có biểu tượng */
+#mod-spend .card h3,#mod-home .card h3,#mod-home .hsec h3{font-size:15.5px;font-weight:700;color:var(--text);letter-spacing:0}
+#mod-spend .chd{align-items:center;margin-bottom:10px}
+/* 2) tóm tắt tháng ở Thu & Chi */
+#spSum.spsum2{display:block;margin:4px 2px 10px}
+.spsum2 .lb{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.spsum2 .kv{font-size:clamp(34px,9vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:2px 0 8px;font-variant-numeric:tabular-nums;text-shadow:var(--numglow)}
+.spsum2 .kv.pos{color:var(--money)}.spsum2 .kv.neg{color:var(--bad)}
+.spsum2 .bar{margin:0 0 8px}
+.spsum2 .sub{font-size:13.5px;color:var(--muted);line-height:1.5}.spsum2 .sub b{color:var(--text);font-variant-numeric:tabular-nums}
+.spsum2 .sub b.pos{color:var(--ok)}.spsum2 .sub b.neg{color:var(--bad)}
+.spsum2 .spinv{font-size:12.5px}
+/* 1) danh sách chi: biểu tượng danh mục + ngày dễ đọc */
+#spList .daygrp{font-size:13px;color:var(--text);font-weight:700}
+#spList .daygrp span:last-child{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+#spList .exrow{gap:12px}
+.exic{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:var(--soft)}
+.exrow.thu .exic{background:var(--oksoft)}
+.exm{display:flex;flex-direction:column;min-width:0;line-height:1.25;flex:1}
+.exm b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exm small{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:0;overflow:hidden;white-space:nowrap;margin-top:2px}
+.exm .exc{margin-left:0;font-size:12px}.exsep{font-style:normal;margin:0 6px;opacity:.6}
+#spList .exrow .a{flex:none}
+/* 3) Chi cố định & Trả thẻ: mỗi dòng là 1 ô như "Chi theo thẻ" */
+#fxCard .fxrow,#ccCard .ccrow{--x:var(--g,var(--muted));border:1px solid var(--line)!important;border-left:4px solid var(--x)!important;border-radius:12px!important;background:color-mix(in srgb,var(--x) 7%,transparent)!important;padding:9px 10px 9px 12px!important;margin:8px 0 0!important}
+#ccCard .ccrow{--x:var(--cc,var(--muted))}
+#fxCard .fxrow.paid,#ccCard .ccrow.paid{opacity:.8;background:color-mix(in srgb,var(--ok) 8%,transparent)!important}
+#ccCard .ccrow.late{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))!important;border-left-color:var(--x)!important}
+#ccCard .ccrow.soon{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))!important;border-left-color:var(--x)!important}
+#fxCard .fxrow .gdot{display:none}
+#ccCard .ccchk b{font-size:15px}#ccCard .ccchk .ccdot{width:8px;height:8px}
+#fxCard .bar.thin{margin:2px 0 2px}
+#fxCard .hint,#ccCard .hint{margin-top:10px}
+/* 5) số trống: mờ, nhỏ hơn */
+.hero .kv.zero{color:var(--muted);text-shadow:none;font-weight:700;opacity:.75}
+.hero .chkc .kv.zero{font-size:20px}
+#homeHours b.zero{color:var(--muted)}
+#fxCard .chd .muted{order:5;flex-basis:100%;font-size:12.5px}
+#ccCard .ccchk .mono{font-size:12px}
+
 /* ==== css/invest.css ==== */
 /* ===== Đầu tư ===== */
 :root{--c1:#7c3aed;--c2:#0891b2;--c3:#d97706;--c4:#db2777}

@@ -1,7 +1,7 @@
 "use strict";
 /* ==== js/storage.js ==== */
 
-const APP_VER="1.9.93";
+const APP_VER="1.9.94";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const money=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -915,7 +915,7 @@ function yearSummary(yr,mks,stats,cur){
   const now=mKey(new Date()),inc=s=>s.ebay+s.wage+s.thu,has=(m,s)=>m<=now||inc(s)||s.chi;
   const T=stats.reduce((a,s)=>({i:a.i+inc(s),c:a.c+s.chi,g:a.g+s.pay}),{i:0,c:0,g:0}),nm=mks.filter((m,i)=>m<=now&&has(m,stats[i])).length||1;
   const mY=v=>(v<0?"-$":"$")+Math.round(Math.abs(v)).toLocaleString("en-US"),cell=v=>`<td class="num">${mY(v)}</td>`;
-  return `<h3>Tổng kết năm ${yr}</h3><div class="ysum"><div><span>Tổng thu</span><b class="pos">${money(T.i)}</b></div><div><span>Tổng chi</span><b class="neg">${money(T.c)}</b></div><div><span>Còn lại</span><b class="${T.i-T.c>=0?"pos":"neg"}">${money(T.i-T.c)}</b></div></div>`+
+  return `<h3>📅 Tổng kết năm ${yr}</h3><div class="ysum"><div><span>Tổng thu</span><b class="pos">${money(T.i)}</b></div><div><span>Tổng chi</span><b class="neg">${money(T.c)}</b></div><div><span>Còn lại</span><b class="${T.i-T.c>=0?"pos":"neg"}">${money(T.i-T.c)}</b></div></div>`+
     `<details class="ydet"${yrOpen?" open":""}><summary>Xem bảng 12 tháng</summary><table class="ytab"><thead><tr><th>Tháng <small>· lương trước thuế</small></th><th class="num">Thu</th><th class="num">Chi</th><th class="num">Còn lại</th></tr></thead><tbody>`+
     mks.map((m,i)=>{const s=stats[i],net=inc(s)-s.chi;return has(m,s)
       ?`<tr class="${m===cur?"cur":""}"><td>T${+m.slice(5)}${s.pay?`<small class="gr">lương ${mY(s.pay)}</small>`:""}</td>${cell(inc(s))}${cell(s.chi)}<td class="num ${net>=0?"pos":"neg"}">${mY(net)}</td></tr>`
@@ -949,10 +949,11 @@ function renderHome(){
   const box=(cls,lb,v,vcls,sub,i,extra="")=>`<div class="card hcard-in ${cls}" style="animation-delay:${i*0.06}s"><div><div class="lb">${lb}</div><div class="kv ${vcls}"${typeof v==="number"?` data-count="${v}"`:""}>${typeof v==="number"?money(v):v}</div>${extra}<div class="sub">${sub}</div></div></div>`;
   const inc=s.ebay+s.wage+s.thu,spentPct=inc>0?s.chi/inc*100:0;
   $("#homeHero").innerHTML=
-    box("main",`Còn lại · ${mLabel(mk)}`,s.net,s.net>=0?"pos":"neg",`Thu <b>${money(s.ebay+s.wage+s.thu)}</b> · Chi <b>${money(s.chi)}</b><br><span class="muted">Lương tháng: trước thuế <b>${money(s.pay)}</b> · thực nhận <b>${s.wageEst?"~":""}${money(s.wage)}</b></span>`,0,inc>0?`<div class="bar ${spentPct>100?"over":spentPct>85?"warn":"go"}" title="Đã chi so với thu nhập"><i style="width:${Math.min(100,spentPct)}%"></i></div>`:"")+
-    box("chkc",ckN&&ckN.est&&ckN.v>0?"Check kế tiếp · ước tính":"Check kế tiếp",ckN&&ckN.v>0?ckN.v:"—","pos",ck?`${dowl(ck.pay)} ${dmy(ck.pay)}${ckS.pay>0?` · trước thuế ${money(ckS.pay)}`:" · chưa có ca trong kỳ"}`:"",1)+
-    box("","Lãi eBay",s.ebay,s.ebay>=0?"pos":"neg",`${s.sold} món đã bán`,2);
-  $("#homeHours").innerHTML=`<span class="hl">⏱ Giờ tuần này</span><b>${fh(wc.h)}<small> / ${lim}</small>${wc.hol?` <span class="lvtag hol">+${fh(wc.hol)} Holiday</span>`:""}${wc.pto?` <span class="lvtag pto">+${fh(wc.pto)} PTO</span>`:""}</b><span class="hbar bar ${hrBarCls(toOt,lim)}"><i style="width:${Math.min(100,toOt/lim*100)}%"></i></span><span class="hs">${wc.ot>0?`<b class="neg">+${fh(wc.ot)}h OT</b>`:`còn ${fh(Math.max(0,lim-toOt))}h tới OT`}</span>`;
+    box("main",`Còn lại · ${mLabel(mk)}`,s.net,s.net>=0?"pos":"neg",`Thu <b>${money(s.ebay+s.wage+s.thu)}</b> · Chi <b>${money(s.chi)}</b><br><span class="muted">${s.pay>0||s.wage>0?`Lương tháng: trước thuế <b>${money(s.pay)}</b> · thực nhận <b>${s.wageEst?"~":""}${money(s.wage)}</b>`:"Lương tháng: chưa có ca"}</span>`,0,inc>0?`<div class="bar ${spentPct>100?"over":spentPct>85?"warn":"go"}" title="Đã chi so với thu nhập"><i style="width:${Math.min(100,spentPct)}%"></i></div>`:"")+
+    box("chkc",ckN&&ckN.est&&ckN.v>0?"Check kế tiếp · ước tính":"Check kế tiếp",ckN&&ckN.v>0?ckN.v:"Chưa có ca",ckN&&ckN.v>0?"pos":"zero",ck?`${dowl(ck.pay)} ${dmy(ck.pay)}${ckS.pay>0?` · trước thuế ${money(ckS.pay)}`:""}`:"",1)+
+    box("","Lãi eBay",s.ebay,!s.ebay&&!s.sold?"zero":s.ebay>=0?"pos":"neg",s.sold?`${s.sold} món đã bán`:"Chưa bán món nào",2);
+  const fh0=v=>fh(v).replace(/\.00$/,"");
+  $("#homeHours").innerHTML=`<span class="hl">⏱ Giờ tuần này</span><b class="${wc.h||wc.hol||wc.pto?"":"zero"}">${fh0(wc.h)}<small> / ${lim}</small>${wc.hol?` <span class="lvtag hol">+${fh(wc.hol)} Holiday</span>`:""}${wc.pto?` <span class="lvtag pto">+${fh(wc.pto)} PTO</span>`:""}</b><span class="hbar bar ${hrBarCls(toOt,lim)}"><i style="width:${Math.min(100,toOt/lim*100)}%"></i></span><span class="hs">${wc.ot>0?`<b class="neg">+${fh(wc.ot)}h OT</b>`:`còn ${fh0(Math.max(0,lim-toOt))}h tới OT`}</span>`;
   countUp($("#homeHero"));
   // chi cố định theo 6 nhóm, đúng màu nhóm
   const fxm=fxRows(mk),fxT=fxm.reduce((a,r)=>a+n(r.amt),0),fxG=FXC.map(([k,l,c])=>({l,c,v:fxm.filter(r=>r.cat===k).reduce((a,r)=>a+n(r.amt),0)}));
@@ -965,12 +966,12 @@ function renderHome(){
    if(has){const top=cs.rows.filter(r=>r.key).sort((a,c)=>c.v-a.v).slice(0,2);
      b.innerHTML=`<span class="hl">💳 Chi theo thẻ</span><b class="cbtot">${money(cs.tot)}</b><span class="cbtop2">${top.map(r=>`<span style="--cc:${r.col}"><i class="ccdot"></i>${esc(r.name)} ${money(r.v)}</span>`).join("")}</span><span class="go">›</span>`;
      b.onclick=()=>openCardSpend(mk)}}
-  $("#homeChartTitle").textContent="Thu & chi · năm "+yr;
+  $("#homeChartTitle").textContent="📊 Thu & chi · năm "+yr;
   $("#homeChart").innerHTML=barChart(mks,stats,mk);
-  $("#homeDonutTitle").textContent="Thu & chi theo danh mục · "+mLabel(mk);
+  $("#homeDonutTitle").textContent="🍩 Thu & chi theo danh mục · "+mLabel(mk);
   $("#homeDonut").innerHTML=donut(mk,s.ebay+s.wage+s.thu);
   $("#homeYear").innerHTML=yearSummary(yr,mks,stats,mk);
-  $("#homeBudgetTitle").textContent="Ngân sách · "+mLabel(mk);
+  $("#homeBudgetTitle").textContent="🎯 Ngân sách · "+mLabel(mk);
   $("#homeBudget").innerHTML=budgetBars(mk)||emptyBox("Chưa đặt ngân sách","🎯","Đặt ngân sách","bud","Đặt mức chi cho từng danh mục, app báo khi gần chạm mức.").replace('class="emp"','class="emp sm"');
 }
 $("#homeYear").addEventListener("toggle",e=>{if(e.target.matches("details.ydet"))yrOpen=e.target.open},true);
@@ -1080,7 +1081,7 @@ function foldCard(card,key){
 }
 function renderFixed(){
   const rows=fxRows(spM),tot=rows.reduce((a,r)=>a+n(r.amt),0),paidN=rows.filter(r=>r.paid).length;
-  $("#fxCard").innerHTML=`<div class="chd"><h3>Chi cố định</h3><span class="muted">${rows.length?`Đã trả ${paidN}/${rows.length} · `:""}<b>${money(tot)}</b></span></div>`+
+  $("#fxCard").innerHTML=`<div class="chd"><h3>📌 Chi cố định</h3><span class="muted">${rows.length?`Đã trả ${paidN}/${rows.length} · `:""}<b>${money(tot)}</b></span></div>`+
     (rows.length?`<div class="bar thin"><i style="width:${paidN/rows.length*100}%"></i></div>`+rows.map((r,k)=>`<div class="lrow fxrow${r.paid?" paid":""}" data-fx="${k}" style="--g:${FXM[r.cat].c}"><span class="fxN" title="${FXM[r.cat].l}"><i class="gdot"></i><span class="fxt"><span class="fxnm">${esc(r.name)}</span>${(()=>{const [st,lb]=fxState(r,spM);return lb&&!r.paid?`<small class="fxdue ${st}">${lb}</small>`:""})()}</span></span><input class="fxAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(r.amt)}" placeholder="${r.sug!==""?n(r.sug).toFixed(2):"0.00"}" aria-label="Số tiền ${esc(r.name)}"><button type="button" class="pt${r.paid?" on":""}" data-fxpaid aria-pressed="${r.paid}">${r.paid?"Đã trả":"Trả"}</button></div>`).join("")
       :`<div class="emp1"><span class="muted">Chưa có khoản cố định (tiền nhà, điện nước…)</span><button type="button" class="btn" data-emp="fx">+ Thêm</button></div>`)+
     (rows.length?`<p class="hint">Số mờ là gợi ý theo tháng trước, bấm Trả là lấy số đó. Thêm, đổi tên, đổi nhóm ở <a href="#" id="fxGo">Cài đặt</a>.</p>`:`<a href="#" id="fxGo" class="hidden"></a>`);
@@ -1176,11 +1177,11 @@ function cardState(c,mk){
 function renderCards(){
   const cs=ccCards();
   const paidN=cs.filter(c=>(cardPay(c,spM)||{}).paid).length;
-  $("#ccCard").innerHTML=`<div class="chd"><h3>Trả thẻ tín dụng</h3>${cs.length?`<span class="muted">Đã trả ${paidN}/${cs.length}</span>`:""}</div>`+
+  $("#ccCard").innerHTML=`<div class="chd"><h3>🏦 Trả thẻ tín dụng</h3>${cs.length?`<span class="muted">Đã trả ${paidN}/${cs.length}</span>`:""}</div>`+
     // xếp theo ABC như mọi chỗ khác (J muốn v1.9.88)
     (cs.length?cardSort(cs).map(c=>({c,p:cardPay(c,spM)||{}})).map(({c,p})=>{const [st,lb]=cardState(c,spM),due=dueOf(c,spM);
       // nút "Đã trả / Chưa trả" bật tắt được; điền số tiền cũng tự thành đã trả
-      return `<div class="ccrow ${st}" data-cc="${esc(c.id)}"><div class="ccchk"><span><b>${esc(c.name)}</b>${c.last4?` <span class="mono muted">••${esc(c.last4)}</span>`:""}<br>`+
+      return `<div class="ccrow ${st}" data-cc="${esc(c.id)}" style="--cc:${cardColor(c)}"><div class="ccchk"><span><i class="ccdot"></i><b>${esc(c.name)}</b>${c.last4?` <span class="mono muted">••${esc(c.last4)}</span>`:""}<br>`+
         (p.paid?`<span class="ccpaid">Đã trả${p.date?` · ${fdate(p.date+"T12:00:00")}`:""}</span>`
           :`<span class="ccdue">Due ${fdate(due+"T12:00:00")} · ${lb}</span>`)+`</span></div>`+
         `<input class="ccAmt" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(p.amount==null?"":p.amount)}" placeholder="Số tiền" aria-label="Số tiền trả ${esc(c.name)}">`+
@@ -1233,6 +1234,14 @@ function fillCats(sel,val){
   if(val&&!DB.cats.includes(val))sel.insertAdjacentHTML("beforeend",`<option>${esc(val)}</option>`);
   if(val)sel.value=val;
 }
+// "Hôm nay · 9/12", "Hôm qua · 8/12", "Thứ Hai · 7/12" (năm khác thì thêm năm)
+const DOWF=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+function dayLbl(d){
+  const x=parseD(d);if(!x)return esc(d);const t=today(),y=new Date(parseD(t));y.setDate(y.getDate()-1);
+  const dm=`${x.getDate()}/${x.getMonth()+1}${x.getFullYear()!==new Date().getFullYear()?"/"+x.getFullYear():""}`;
+  const yd=`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,"0")}-${String(y.getDate()).padStart(2,"0")}`;
+  return `${d===t?"Hôm nay":d===yd?"Hôm qua":DOWF[x.getDay()]} · ${dm}`;
+}
 function renderSpend(){
   if(holdWhileTyping("spend",$("#mod-spend"),renderSpend))return;
   $("#spMonth").textContent=mLabel(spM);
@@ -1241,10 +1250,14 @@ function renderSpend(){
   renderFixed();renderCards();foldCard($("#fxCard"),"fx");foldCard($("#ccCard"),"cc");
   const lim=Object.values(DB.budgets).reduce((a,v)=>a+n(v),0);
   const budSpent=Object.keys(DB.budgets).filter(c=>n(DB.budgets[c])>0).reduce((a,c)=>a+list.filter(e=>e.type==="chi"&&e.cat===c).reduce((x,e)=>x+n(e.amount),0),0);
-  $("#spSum").innerHTML=`<div>Tổng chi<b>${money(chi)}</b></div><div>Tổng thu<b>${money(thu)}</b><small class="sub2">gồm lương &amp; eBay</small></div><div>Thu − chi<b class="${thu-chi>=0?"pos":"neg"}">${money(thu-chi)}</b></div>`+(lim>0?`<div>Ngân sách còn lại<b class="${lim-budSpent>=0?"pos":"neg"}">${money(lim-budSpent)}</b></div>`:"");
+  // v1.9.94: 1 số lớn "Còn lại" (thu − chi) + 1 dòng Thu/Chi + ngân sách, giống Tổng quan
+  {const net=thu-chi,pct=thu>0?chi/thu*100:0;
+   $("#spSum").innerHTML=`<div class="lb">Còn lại</div><div class="kv ${net>=0?"pos":"neg"}">${money(net)}</div>`+
+     (thu>0?`<div class="bar ${pct>100?"over":pct>85?"warn":"go"}" title="Đã chi so với thu"><i style="width:${Math.min(100,pct)}%"></i></div>`:"")+
+     `<div class="sub" title="Thu gồm lương &amp; eBay">Thu <b>${money(thu)}</b> · Chi <b>${money(chi)}</b>${lim>0?`<br>Ngân sách còn <b class="${lim-budSpent>=0?"pos":"neg"}">${money(lim-budSpent)}</b>`:""}</div>`}
   // tiền chuyển vào đầu tư tháng này (góp Roth + nạp vào tài khoản đầu tư), chỉ để xem, KHÔNG tính là chi
   {const iv=(DB.meta&&DB.meta.inv&&Array.isArray(DB.meta.inv.tx))?DB.meta.inv.tx:[],ti=iv.filter(t=>t&&!t.sum&&!t.from&&(t.type==="contrib"||t.type==="dep")&&monthOf(t.date)===spM).reduce((a,t)=>a+n(t.amt),0);
-   if(ti>0)$("#spSum").insertAdjacentHTML("beforeend",`<div class="spinv">Chuyển vào đầu tư<b>${money(ti)}</b><small class="sub2">không tính là chi · còn lại ${money(thu-chi-ti)}</small></div>`)}
+   if(ti>0)$("#spSum").insertAdjacentHTML("beforeend",`<div class="sub spinv">Chuyển vào đầu tư <b>${money(ti)}</b> · không tính là chi · còn <b>${money(thu-chi-ti)}</b></div>`)}
   // bảng tóm tắt theo danh mục (gập trong thẻ tổng). Trả thẻ không tính; chi cố định gộp 1 dòng
   {
     const by={},cnt={},inc={};let top=0;
@@ -1275,11 +1288,13 @@ function renderSpend(){
   const cbar=fr?`<div class="spfilt"${fr.col?` style="--cc:${fr.col}"`:""}><span><i class="ccdot"></i>Đang xem: <b>${esc(fr.name)}</b> · ${money(fr.v)}</span><button type="button" class="btn" data-spc="*">Bỏ lọc ✕</button></div>`:"";
   const byDay={};for(const e of shown)(byDay[e.date]??=[]).push(e);
   const days=Object.keys(byDay).sort().reverse();
-  const ctag=e=>{const c=e.type==="chi"&&cardOf(e);return c?` <small class="exc" style="--cc:${cardColor(c)}"><i class="ccdot"></i>${esc(c.name)}</small>`:""};
+  const ctag=e=>{const c=e.type==="chi"&&cardOf(e);return c?`<span class="exc" style="--cc:${cardColor(c)}"><i class="ccdot"></i>${esc(c.name)}</span>`:""};
+  const ic=c=>typeof catIc==="function"?catIc(c||""):"🏷️";
+  const exRow=e=>{const nt=(e.note||"").trim(),cat=e.cat||"Khác",sub=[nt?esc(cat):"",ctag(e)].filter(Boolean).join('<i class="exsep">·</i>');
+    return `<div class="exrow${e.type==="thu"?" thu":""}" data-ex="${e.id}"><span class="exic" aria-hidden="true">${ic(cat)}</span><span class="exm"><b>${esc(nt||cat)}</b>${sub?`<small>${sub}</small>`:""}</span><span class="a ${e.type==="thu"?"pos":""}">${e.type==="thu"?"+":"-"}${money(n(e.amount))}</span></div>`};
   $("#spList").innerHTML=cbar+(days.length?days.map(d=>{
     const arr=byDay[d],dt=arr.filter(e=>e.type==="chi").reduce((a,e)=>a+n(e.amount),0);
-    return `<div class="daygrp"><span>${DOW[parseD(d).getDay()]} ${d}</span><span>${dt?"chi "+money(dt):""}</span></div>`+
-      arr.map(e=>`<div class="exrow" data-ex="${e.id}"><span class="tag s-kho">${esc(e.cat)}</span><span class="exn">${esc(e.note||"")}${ctag(e)}</span><span class="a ${e.type==="thu"?"pos":""}">${e.type==="thu"?"+":"-"}${money(n(e.amount))}</span></div>`).join("");
+    return `<div class="daygrp"><span>${dayLbl(d)}</span><span>${dt?"chi "+money(dt):""}</span></div>`+arr.map(exRow).join("");
   }).join(""):spCard!==null?`<p class="muted" style="padding:14px 20px;margin:0">Không có khoản chi nào với thẻ này.</p>`:emptyBox("Tháng này chưa có khoản nào","🧾","+ Ghi khoản đầu tiên","spend","Ghi chi tiêu hoặc tiền thu để biết cuối tháng còn lại bao nhiêu."));
   $$("#spList [data-ex]").forEach(r=>r.onclick=()=>openExpense(r.dataset.ex));
   $$("#spList [data-spc]").forEach(b=>b.onclick=()=>{spCard=null;renderSpend()});

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VER="1.9.92";
+const APP_VER="1.9.93";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const money=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -40,7 +40,6 @@ function browserApi(){
   };
 }
 const API=window.api||browserApi();
-// Tracking API (USPS/UPS/FedEx) tạm tắt theo yêu cầu: giữ code, đổi thành true để bật lại
 /* Hộp xác nhận/thông báo nằm trong app (thay confirm/alert gốc: trên Windows, sau hộp gốc của Electron
    ô nhập có thể không nhận phím cho tới khi bấm ra ngoài cửa sổ) */
 function ask(msg,okOnly){

@@ -1,6 +1,8 @@
-// Mở được khi mất mạng: lấy bản mới từ mạng trước, mất mạng thì dùng bản đã lưu. Supabase (khác domain) không đi qua đây.
-const C = "ql-v93";
-const FILES = ["./", "index.html", "css/base.css", "css/modules.css", "css/ebay.css", "css/mobile.css", "css/polish.css", "css/extras.css", "css/more.css", "css/invest.css", "js/storage.js", "js/ebay.js", "js/kit.js", "js/nav.js", "js/home.js", "js/paycheck.js", "js/expenses.js", "js/hours.js", "js/settings.js", "js/sync.js", "js/polish.js", "js/extras.js", "js/more.js", "js/invest.js", "js/boot.js", "vendor/supabase.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
+// Mẫu sw.js cho bản web: build-web.js thay __VER__ và __FILES__ (không dùng trực tiếp file này).
+// v1.9.93: mở app lấy ngay bản đã lưu trên máy (nhanh, không đợi mạng). Trình duyệt tự so sw.js mỗi lần mở;
+// có bản mới thì tải hết ở nền, rồi app hiện "Có bản mới · chạm để tải lại". Supabase (khác domain) không đi qua đây.
+const C = "ql-1.9.93";
+const FILES = ["./","index.html","app.css","app.js","vendor/supabase.js","manifest.json","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))));
@@ -9,9 +11,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  // no-cache: luôn hỏi lại GitHub Pages (trang để cache 10 phút), nên bản mới tới ngay khi mở lại app
-  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
-    if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); }
+  const nav = e.request.mode === "navigate";
+  e.respondWith(caches.open(C).then(c => c.match(nav ? "index.html" : e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => {
+    if (r.ok && !nav) c.put(e.request, r.clone());
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("index.html"))));
+  }).catch(() => c.match("index.html")))));
 });

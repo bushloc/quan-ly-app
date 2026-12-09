@@ -130,10 +130,11 @@ function renderHome(){
     `<div class="fxstack">${fxG.filter(g=>g.v>0).map(g=>`<i style="width:${g.v/(fxT||1)*100}%;background:${g.c}" title="${g.l}: ${money(g.v)}"></i>`).join("")}</div>`+
     `<div class="fxleg">${fxG.filter(g=>g.v>0).map(g=>`<div><i style="background:${g.c}"></i>${g.l}<b>${money(g.v)}</b></div>`).join("")}</div>`
     :`<span class="muted">${mLabel(mk)} chưa có khoản cố định.</span>`;
-  // chi theo thẻ (tháng đang xem); bấm 1 thẻ → mở Thu & Chi lọc sẵn
-  {const b=$("#homeCards"),cs=cardSpend(mk),has=useCards().length||cs.rows.some(r=>r.key);b.classList.toggle("hidden",!has);
-   if(has){b.innerHTML=`<div class="chd"><h3>💳 Chi theo thẻ</h3><span class="muted">${mLabel(mk)} · <b class="cbtot">${money(cs.tot)}</b></span></div>`+(cs.rows.length?`<div class="cblist">${cardSpendRows(cs,null)}</div>`:`<p class="muted" style="margin:4px 0 0">${mLabel(mk)} chưa có khoản chi.</p>`);
-     $$("#homeCards [data-cbk]").forEach(x=>x.onclick=()=>openCardSpend(mk,x.dataset.cbk))}}
+  // chi theo thẻ: chỉ 1 dòng gọn (ô đầy đủ ở Thu & Chi, J chọn 9/12): tổng + 2 thẻ xài nhiều nhất, bấm → Thu & Chi
+  {const b=$("#homeCards"),cs=cardSpend(mk),has=cs.rows.some(r=>r.key);b.classList.toggle("hidden",!has);
+   if(has){const top=cs.rows.filter(r=>r.key).sort((a,c)=>c.v-a.v).slice(0,2);
+     b.innerHTML=`<span class="hl">💳 Chi theo thẻ</span><b class="cbtot">${money(cs.tot)}</b><span class="cbtop2">${top.map(r=>`<span style="--cc:${r.col}"><i class="ccdot"></i>${esc(r.name)} ${money(r.v)}</span>`).join("")}</span><span class="go">›</span>`;
+     b.onclick=()=>openCardSpend(mk)}}
   $("#homeChartTitle").textContent="Thu & chi · năm "+yr;
   $("#homeChart").innerHTML=barChart(mks,stats,mk);
   $("#homeDonutTitle").textContent="Thu & chi theo danh mục · "+mLabel(mk);

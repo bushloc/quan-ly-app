@@ -1400,6 +1400,33 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 #fxCard .chd .muted{order:5;flex-basis:100%;font-size:12.5px}
 #ccCard .ccchk .mono{font-size:12px}
 
+/* ===== v1.9.95: Giờ làm ===== */
+#mod-work .clock{margin-bottom:12px}
+.clock.late{border-color:var(--bad)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 30%,transparent)!important}
+.cklate{display:block;flex-basis:100%;font-size:12.5px;font-weight:700;color:var(--bad);margin-top:4px}
+#clockInfo{flex-wrap:wrap}
+/* tuần chưa tới: 1 dải mỏng */
+#wkCal .wk.fut{padding:5px 6px 3px}
+#wkCal .wk.fut .wkt{margin-bottom:0}
+#wkCal .wk.fut .wkg{padding-top:2px}
+#wkCal .wk.fut .dc{padding:1px 0}
+#wkCal .wk.fut .dc .p:empty{display:none}
+#wkCal .wk.fut .dc .o:empty{min-height:0}
+#wkCal .wk.fut .dc.pay{padding-top:8px}
+/* ngày lễ */
+.dc.hd .o{color:var(--tg)}
+.dc.hd .n{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gr) 70%,transparent)}
+.dc.hd.td .n{box-shadow:none}
+.dc.hd .o{overflow:visible;position:relative;z-index:1}
+.dc.hd .p{font-size:13px}
+.calhol{display:block;width:100%;text-align:left;margin-top:10px;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gr) 45%,var(--line));background:color-mix(in srgb,var(--gr) 10%,transparent);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.calhol b{font-weight:700}
+/* Chép tuần trước */
+.wkcp{display:inline-flex;align-items:center;margin:8px 2px 0;padding:5px 12px;border-radius:99px;border:1px dashed var(--pu);background:color-mix(in srgb,var(--pu) 10%,transparent);color:var(--tp);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+/* tổng kết tháng: cột 0 giờ mờ */
+.ms-c.zero{opacity:.45}
+.mcr .k .pj{font-style:normal;color:var(--muted);font-size:11.5px}
+
 /* ==== css/invest.css ==== */
 /* ===== Đầu tư ===== */
 :root{--c1:#7c3aed;--c2:#0891b2;--c3:#d97706;--c4:#db2777}

@@ -1,7 +1,7 @@
 "use strict";
 /* ==== js/storage.js ==== */
 
-const APP_VER="1.9.94";
+const APP_VER="1.9.95";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const money=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -938,19 +938,21 @@ function renderHome(){
   for(const r of fxU.filter(r=>r.due)){const [st,lb]=fxState(r,nowM);if(st==="late"||st==="soon")todo.push([st==="late"?"bad":"warn","",`Trả ${r.name}`,lb,"spend"])}
   const fxTodo=fxU.filter(r=>!r.due).length;
   if(fxTodo)todo.push(["warn","",`${fxTodo} khoản cố định chưa trả`,mLabel(nowM),"spend"]);
-  if(DB.clock)todo.push(["go","⏱","Đang trong ca",`từ ${hhmm(new Date(DB.clock.start))}`,"work"]);
+  if(DB.clock)todo.push(clockLate()?["bad","⏱","Quên Clock Out?",`vào từ ${hhmm(new Date(DB.clock.start))} ${dmy(ymd(new Date(DB.clock.start)))}`,"work"]:["go","⏱","Đang trong ca",`từ ${hhmm(new Date(DB.clock.start))}`,"work"]);
   const rank={bad:0,warn:1,go:2};todo.sort((a,b)=>rank[a[0]]-rank[b[0]]); // quá hạn lên đầu
   $("#homeTodo").innerHTML=todo.length?todo.map(([cl,ic,t1,s,go,cc])=>`<button type="button" class="tdo ${cl}" data-todo="${go}"><i class="tdot"></i><b>${esc(t1)}</b><span class="s">${esc(s)}</span>${cc?`<span class="tpay" role="button" tabindex="0" data-ccpay="${esc(cc)}">Đã trả</span>`:""}</button>`).join(""):`<div class="todo-ok">✓ Không có việc gấp</div>`;
   $$("#homeTodo [data-todo]").forEach(b=>b.onclick=()=>{const [m,tab]=b.dataset.todo.split(":");if(tab){ebTab=tab;try{localStorage.setItem("ebTab",tab)}catch(e){}}showMod(m)});
   // 2) số chính: mỗi thẻ 1 con số + nhãn ngắn + 1 dòng phụ
-  const {cur,next}=checkFor(t),ck=cur&&cur.pay>=t?cur:next,ckS=ck?periodSum(ck,calc):null,ckN=ck?payNet(ck,calc,netRatio(calc)):null;
+  const {cur,next}=checkFor(t),ck=cur&&cur.pay>=t?cur:next,ckS=ck?periodSum(ck,calc):null,ckN0=ck?payNet(ck,calc,netRatio(calc)):null;
+  // v1.9.95: check chưa tới ngày nhận → ước tính nếu đi làm đủ các ngày còn lại
+  const ckP=ckN0&&ckN0.est?payProj(ck,calc,netRatio(calc)):null,ckN=ckP?{v:ckP.v,est:true,pj:true}:ckN0;
   const wk=weekStartOf(t),we=addDays(wk,6),wc=DB.shifts.filter(x=>x.date>=wk&&x.date<=we).reduce((a,x)=>addC(a,calc[x.id]),Z0());
   const lim=n(S().otAfter)||40,toOt=wc.h+(S().leaveOt?wc.hol+wc.pto:0);
   const box=(cls,lb,v,vcls,sub,i,extra="")=>`<div class="card hcard-in ${cls}" style="animation-delay:${i*0.06}s"><div><div class="lb">${lb}</div><div class="kv ${vcls}"${typeof v==="number"?` data-count="${v}"`:""}>${typeof v==="number"?money(v):v}</div>${extra}<div class="sub">${sub}</div></div></div>`;
   const inc=s.ebay+s.wage+s.thu,spentPct=inc>0?s.chi/inc*100:0;
   $("#homeHero").innerHTML=
     box("main",`Còn lại · ${mLabel(mk)}`,s.net,s.net>=0?"pos":"neg",`Thu <b>${money(s.ebay+s.wage+s.thu)}</b> · Chi <b>${money(s.chi)}</b><br><span class="muted">${s.pay>0||s.wage>0?`Lương tháng: trước thuế <b>${money(s.pay)}</b> · thực nhận <b>${s.wageEst?"~":""}${money(s.wage)}</b>`:"Lương tháng: chưa có ca"}</span>`,0,inc>0?`<div class="bar ${spentPct>100?"over":spentPct>85?"warn":"go"}" title="Đã chi so với thu nhập"><i style="width:${Math.min(100,spentPct)}%"></i></div>`:"")+
-    box("chkc",ckN&&ckN.est&&ckN.v>0?"Check kế tiếp · ước tính":"Check kế tiếp",ckN&&ckN.v>0?ckN.v:"Chưa có ca",ckN&&ckN.v>0?"pos":"zero",ck?`${dowl(ck.pay)} ${dmy(ck.pay)}${ckS.pay>0?` · trước thuế ${money(ckS.pay)}`:""}`:"",1)+
+    box("chkc",ckN&&ckN.pj?"Check kế tiếp · dự kiến":ckN&&ckN.est&&ckN.v>0?"Check kế tiếp · ước tính":"Check kế tiếp",ckN&&ckN.v>0?ckN.v:"Chưa có ca",ckN&&ckN.v>0?"pos":"zero",ck?`${dowl(ck.pay)} ${dmy(ck.pay)}${ckN&&ckN.pj?" · nếu đi làm đủ":ckS.pay>0?` · trước thuế ${money(ckS.pay)}`:""}`:"",1)+
     box("","Lãi eBay",s.ebay,!s.ebay&&!s.sold?"zero":s.ebay>=0?"pos":"neg",s.sold?`${s.sold} món đã bán`:"Chưa bán món nào",2);
   const fh0=v=>fh(v).replace(/\.00$/,"");
   $("#homeHours").innerHTML=`<span class="hl">⏱ Giờ tuần này</span><b class="${wc.h||wc.hol||wc.pto?"":"zero"}">${fh0(wc.h)}<small> / ${lim}</small>${wc.hol?` <span class="lvtag hol">+${fh(wc.hol)} Holiday</span>`:""}${wc.pto?` <span class="lvtag pto">+${fh(wc.pto)} PTO</span>`:""}</b><span class="hbar bar ${hrBarCls(toOt,lim)}"><i style="width:${Math.min(100,toOt/lim*100)}%"></i></span><span class="hs">${wc.ot>0?`<b class="neg">+${fh(wc.ot)}h OT</b>`:`còn ${fh0(Math.max(0,lim-toOt))}h tới OT`}</span>`;
@@ -1395,17 +1397,17 @@ function renderWork(){
   const t=today();
   const calc=calcShifts(),mk=(typeof calM!=="undefined"&&calM)||monthOf(t),lim=n(S().otAfter)||40;
   const ms=DB.shifts.filter(s=>monthOf(s.date)===mk),m=ms.reduce((a,s)=>addC(a,calc[s.id]),Z0()),nw=ms.filter(s=>!isLeave(s)).length;
-  // dòng "Tuần này": chỉ khi lịch đang ở tháng hiện tại
-  if(mk===monthOf(t)){
+  // (v1.9.95) dòng "Tuần này" đã bỏ: trùng ô TUẦN NÀY trong lịch
+  if(false){
     const w0=weekStartOf(t),w1=addDays(w0,6),w=DB.shifts.filter(s=>s.date>=w0&&s.date<=w1).reduce((a,s)=>addC(a,calc[s.id]),Z0());
     const toOt=w.h+(S().leaveOt?w.hol+w.pto:0),left=lim-toOt;
     $("#wkLine").innerHTML=`<span>Tuần này: <b>${fh(toOt).replace(/\.00$/,"")}</b> / ${lim} giờ</span><span class="bar ${hrBarCls(toOt,lim)}"><i style="width:${Math.min(100,toOt/lim*100)}%"></i></span><span class="${left>0?"":"neg"}">${left>0?`còn ${fh(left).replace(/\.00$/,"")}h tới OT`:`+${fh(w.ot)}h OT`}</span>`;
     $("#wkLine").style.display="";
-  }else $("#wkLine").style.display="none";
+  }
   // tổng kết giờ tháng: tách Regular / OT / PTO-Holiday, mỗi phần có giờ + tiền
   {const w=n(S().wage),mult=n(S().otMult)||1.5,lv=m.hol+m.pto,tot=m.h+lv,pc=x=>tot?(x/tot*100).toFixed(2)+"%":"0",
-    col=(c,l,h,pay,sub)=>`<div class="ms-c ${c}"><span><i></i>${l}</span><b>${fh(h).replace(/\.00$/,"")}<small> giờ</small></b><em>${money(pay)}</em>${sub?`<small>${sub}</small>`:""}</div>`;
-   $("#wkSum").innerHTML=`<div class="card msum"><div class="ms-h"><div><div class="lb">Giờ làm ${mLabel(mk).toLowerCase()}</div><div class="v">${fh(tot).replace(/\.00$/,"")} <span class="sub">giờ · ${nw} ca</span></div></div><div class="ms-p"><div class="lb">Tiền công</div><b>${money(m.pay)}</b><span class="sub">trước thuế</span></div></div>
+    col=(c,l,h,pay,sub)=>`<div class="ms-c ${c}${h>0?"":" zero"}"><span><i></i>${l}</span><b>${fh(h).replace(/\.00$/,"")}<small> giờ</small></b><em>${money(pay)}</em>${sub?`<small>${sub}</small>`:""}</div>`;
+   $("#wkSum").innerHTML=`<div class="card msum"><div class="ms-h"><div><div class="lb">⏱ Giờ làm ${mLabel(mk).toLowerCase()}</div><div class="v">${fh(tot).replace(/\.00$/,"")} <span class="sub">giờ · ${nw} ca</span></div></div><div class="ms-p"><div class="lb">Tiền công</div><b>${money(m.pay)}</b><span class="sub">trước thuế</span></div></div>
     <div class="ms-bar">${m.reg?`<i class="brg" style="width:${pc(m.reg)}"></i>`:""}${m.ot?`<i class="bot" style="width:${pc(m.ot)}"></i>`:""}${m.hol?`<i class="bhl" style="width:${pc(m.hol)}"></i>`:""}${m.pto?`<i class="bpt" style="width:${pc(m.pto)}"></i>`:""}</div>
     <div class="ms-cols">${col("rg","Regular",m.reg,m.reg*w)}${col("ot","OT",m.ot,m.ot*w*mult,`×${mult}`)}${col("lv","PTO/Holiday",lv,lv*w,lv?[m.pto?`PTO ${fh(m.pto).replace(/\.00$/,"")}`:"",m.hol?`Holiday ${fh(m.hol).replace(/\.00$/,"")}`:""].filter(Boolean).join(" · "):"")}</div></div>`;}
   renderClock();
@@ -1416,10 +1418,12 @@ function renderClock(){
   if(DB.clock){
     const st=new Date(DB.clock.start),sec=Math.max(0,Math.floor((Date.now()-st)/1000));
     const hm=Math.floor(sec/3600)+":"+String(Math.floor(sec/60)%60).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
-    i.innerHTML=`<span class="st"><span class="dot"></span><b class="tm">${hm}</b></span><span class="since">${Date.now()<st?`chờ tới ${hhmm(st)}`:`vào ${hhmm(st)}`} · trừ nghỉ ${lunch()}′</span>`;
+    i.innerHTML=`<span class="st"><span class="dot"></span><b class="tm">${hm}</b></span><span class="since">${Date.now()<st?`chờ tới ${hhmm(st)}`:`vào ${hhmm(st)}`} · trừ nghỉ ${lunch()}′</span>`+
+      (clockLate()?`<span class="cklate">⚠️ Quên Clock Out? Bấm Clock Out để nhập giờ ra thật</span>`:"");
+    c.classList.toggle("late",clockLate());
     b.textContent="⏹ Clock Out";b.className="btn clockbtn stop";
   }else{
-    i.innerHTML=`<span class="st"><span class="dot"></span>Chưa vào ca</span>`;
+    i.innerHTML=`<span class="st"><span class="dot"></span>Chưa vào ca</span>`;c.classList.remove("late");
     b.textContent="▶ Clock In";b.className="btn clockbtn go";
   }
 }
@@ -1437,10 +1441,53 @@ $("#clockBtn").onclick=()=>{
     // giờ vào lấy từ ô "Giờ vào" (mặc định 07:00) của hôm nay, không phải giờ bấm
     const [hh,mm]=($("#clockAt").value||"07:00").split(":").map(Number),st=new Date();st.setHours(hh,mm,0,0);
     DB.clock={start:st.getTime()};save();renderWork();return}
+  if(clockLate()){const st=new Date(DB.clock.start),u=usualShift();
+    openShift(null,ymd(st),"work");const f=$("#shForm");f.start.value=hhmm(st);f.end.value=u?u.end:"";f.brk.value=lunch();
+    clockFix=true;$("#shTitle").textContent="Quên Clock Out? Nhập giờ ra";setTimeout(()=>f.end.focus(),50);return}
   const st=new Date(DB.clock.start),en=new Date(Math.max(Date.now(),DB.clock.start)); // Clock Out trước giờ vào thì không thành ca qua đêm
   const rep=putWork({date:ymd(st),kind:"work",start:hhmm(st),end:hhmm(en),brk:lunch()});
   DB.clock=null;save();calM=monthOf(ymd(st));renderWork();if(rep)toast("Đã thay ca cũ trong ngày bằng ca mới");
 };
+/* ===== v1.9.95 ===== */
+// ca hay làm nhất (giờ vào / ra / nghỉ) trong 40 ca gần nhất; null khi chưa có ca
+function usualShift(){
+  const ws=DB.shifts.filter(s=>!isLeave(s)&&s.start&&s.end).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
+  if(!ws.length)return null;const cnt=new Map();let best=null,bn=0;
+  for(const s of ws){const k=s.start+"|"+s.end+"|"+n(s.brk);const c=(cnt.get(k)||0)+1;cnt.set(k,c);if(c>bn){bn=c;best=s}}
+  const h=shiftHours({...best,kind:"work"});return {start:best.start,end:best.end,brk:n(best.brk),hrs:h>0?h:8};
+}
+// thứ hay đi làm (6 tuần gần nhất, ≥2 lần); chưa có thì T2–T6
+function workDays(){
+  const t=today(),from=addDays(t,-42),c=[0,0,0,0,0,0,0];
+  for(const s of DB.shifts)if(!isLeave(s)&&s.date>=from&&s.date<=t)c[parseD(s.date).getDay()]++;
+  const d=c.map((x,i)=>x>=2?i:-1).filter(i=>i>=0);return new Set(d.length?d:[1,2,3,4,5]);
+}
+// ngày lễ liên bang Mỹ (rơi T7 thì nghỉ bù T6, CN thì nghỉ bù T2)
+const holCache=new Map();
+function usHolYear(y){
+  if(holCache.has(y))return holCache.get(y);
+  const p=(m,d)=>`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const nth=(m,dow,k)=>{const f=new Date(y,m-1,1).getDay();return p(m,1+(dow-f+7)%7+7*(k-1))};
+  const lastMon=m=>{const L=new Date(y,m,0),d=L.getDate()-((L.getDay()-1+7)%7);return p(m,d)};
+  const L=[[p(1,1),"New Year's Day","New Year"],[nth(1,1,3),"Martin Luther King Jr. Day","MLK"],[nth(2,1,3),"Presidents' Day","Presidents"],[lastMon(5),"Memorial Day","Memorial"],
+    [p(6,19),"Juneteenth","Juneteenth"],[p(7,4),"Independence Day","July 4"],[nth(9,1,1),"Labor Day","Labor Day"],[nth(10,1,2),"Columbus Day","Columbus"],
+    [p(11,11),"Veterans Day","Veterans"],[nth(11,4,4),"Thanksgiving","Thanksgiving"],[p(12,25),"Christmas","Christmas"]];
+  const m=new Map();
+  for(const [d,nm,sh] of L){m.set(d,{nm,sh});const w=parseD(d).getDay();if(w===6||w===0){const o=addDays(d,w===6?-1:1);if(!m.has(o))m.set(o,{nm:nm+" (nghỉ bù)",sh:"Nghỉ bù",obs:true})}}
+  holCache.set(y,m);return m;
+}
+function holOn(ds){const y=+ds.slice(0,4);return usHolYear(y).get(ds)||usHolYear(y+1).get(ds)||null}
+function nextHol(from,days){for(let k=0;k<=days;k++){const d=addDays(from,k),h=holOn(d);if(h&&!h.obs)return {d,...h,k}}return null}
+// check chưa tới ngày nhận: ước tính nếu đi làm đủ các ngày còn lại trong kỳ (theo ca hay làm), không tính OT
+function payProj(pp,calc,ratio){
+  const t=today();if(pp.pay<=t)return null;
+  const u=usualShift(),hrs=u?u.hrs:8,wd=workDays(),has=new Set(DB.shifts.map(s=>s.date));let add=0;
+  for(let d=pp.st>t?pp.st:addDays(t,1);d<=pp.en;d=addDays(d,1))if(wd.has(parseD(d).getDay())&&!has.has(d))add+=hrs;
+  if(!add)return null;
+  return {v:(periodSum(pp,calc).pay+add*n(S().wage))*ratio,h:add};
+}
+const clockLate=()=>!!DB.clock&&Date.now()-DB.clock.start>12*36e5; // quên Clock Out
+let clockFix=false;
 let shCur=null;
 function shKindUI(){
   const f=$("#shForm"),k=f.kind.value,lv=k==="hol"||k==="pto";
@@ -1452,7 +1499,8 @@ function shKindUI(){
 $$("#shForm [name=kind]").forEach(r=>r.onchange=shKindUI);
 function openShift(id,date,kind){
   shCur=id?DB.shifts.find(s=>s.id===id):null;
-  const f=$("#shForm"),s=shCur||{date:date||today(),start:"",end:"",brk:lunch(),note:"",kind:kind||"work",hrs:8};
+  const u=!shCur&&(!kind||kind==="work")?usualShift():null;
+  const f=$("#shForm"),s=shCur||{date:date||today(),start:u?u.start:"",end:u?u.end:"",brk:u?u.brk:lunch(),note:"",kind:kind||"work",hrs:8};
   f.date.value=s.date;f.start.value=s.start||"";f.end.value=s.end||"";f.brk.value=n(s.brk);f.note.value=s.note||"";
   f.kind.value=isLeave(s)?s.kind:"work";f.hrs.value=isLeave(s)?n(s.hrs):8;
   shKindUI();$("#shDel").style.display=shCur?"":"none";$("#shDlg").showModal();
@@ -1466,8 +1514,10 @@ $("#shForm").onsubmit=e=>{
   let rep=false;
   if(v.kind==="work")rep=putWork(v,shCur);
   else if(shCur)Object.assign(shCur,v);else DB.shifts.push({id:uid(),...v});
+  if(clockFix&&v.kind==="work"){DB.clock=null;clockFix=false}
   save();if(rep)toast("Đã thay ca cũ trong ngày bằng ca này");$("#shDlg").close();calM=monthOf(v.date);renderWork();
 };
+$("#shDlg").addEventListener("close",()=>{clockFix=false});
 $("#shDel").onclick=()=>{if(shCur){delUndo("shifts",shCur,"Đã xoá ca",renderWork);$("#shDlg").close()}};
 
 ;
@@ -2059,7 +2109,7 @@ function fxPayAll(){
     const k=b.dataset.fm;
     if(k==="spend"){showMod("spend");qaOpen()}
     else if(k==="item"){showMod("ebay");$('#ebTabs [data-eb="kho"]').click();$("#new").click()}
-    else{$("#clockBtn").click();renderHome();toast(DB.clock?"Đã Clock In":"Đã Clock Out, ca đã lưu")}
+    else{const late=clockLate();if(late)showMod("work");$("#clockBtn").click();renderHome();if(!late)toast(DB.clock?"Đã Clock In":"Đã Clock Out, ca đã lưu")}
   };
   document.addEventListener("click",e=>{if(!fm.classList.contains("hidden")&&!e.target.closest("#fabMenu,#fab")){fm.classList.add("hidden");fab.classList.remove("open")}});
 }
@@ -2286,26 +2336,42 @@ function renderCal(){
     // đầu thẻ: tổng giờ được trả = thường + OT + Holiday + PTO; thanh chia màu, vạch ở mốc OT
     const rg=W.h-W.ot,tot=W.h+W.hol+W.pto,sc=Math.max(lim,tot),pc=v=>(v/sc*100).toFixed(2)+"%";
     const seg=[["rg",rg,"thường"],["ot",W.ot,"OT"],["hol",W.hol,"Holiday"],["pto",W.pto,"PTO"]].filter(x=>x[1]>0.001);
-    h+=`<div class="wk${W.ot>0?" r":""}${w0===wk0?" now":""}"><div class="wkt"><span class="rg">${dm(w0)} – ${dm(we)}</span><b>${f1(tot)}<small>h</small></b></div><div class="wkb">${seg.map(x=>`<i class="${x[0]}" style="width:${pc(x[1])}"></i>`).join("")}<u style="left:${pc(lim)}" title="${lim}h"></u></div>${seg.length?`<div class="wks">${seg.map((x,k)=>`${k?`<s>+</s>`:""}<span class="${x[0]}"><i></i>${f1(x[1])} ${x[2]}</span>`).join("")}</div>`:""}<div class="wkg">`;
+    const fut=w0>wkEnd&&tot<0.001; // tuần chưa tới, chưa có gì: thu gọn
+    // Chép tuần trước: tuần này / tuần trước, các ngày đã qua còn trống (bỏ ngày lễ)
+    let cp=0;if(!fut&&w0<=t&&w0>=addDays(wk0,-7)){const hs=new Set(DB.shifts.map(s=>s.date));for(const s of DB.shifts){if(isLeave(s)||s.date<addDays(w0,-7)||s.date>addDays(w0,-1))continue;const d=addDays(s.date,7);if(d<=t&&!hs.has(d)&&!holOn(d)){hs.add(d);cp++}}}
+    h+=`<div class="wk${W.ot>0?" r":""}${w0===wk0?" now":""}${fut?" fut":""}"><div class="wkt"><span class="rg">${dm(w0)} – ${dm(we)}</span>${fut?"":`<b>${f1(tot)}<small>h</small></b>`}</div>${fut?"":`<div class="wkb">${seg.map(x=>`<i class="${x[0]}" style="width:${pc(x[1])}"></i>`).join("")}<u style="left:${pc(lim)}" title="${lim}h"></u></div>`}${seg.length?`<div class="wks">${seg.map((x,k)=>`${k?`<s>+</s>`:""}<span class="${x[0]}"><i></i>${f1(x[1])} ${x[2]}</span>`).join("")}</div>`:""}${cp?`<button type="button" class="wkcp" data-wkcp="${w0}">⧉ Chép tuần trước · ${cp} ngày</button>`:""}<div class="wkg">`;
     for(let k=0;k<7;k++){const ds=addDays(w0,k);
       if(ds<first||ds>last){h+=`<span></span>`;continue}
-      const o=byD[ds]||{h:0,ot:0,hol:0,pto:0},tot=o.h+o.hol+o.pto,pay=pays.get(ds);
+      const o=byD[ds]||{h:0,ot:0,hol:0,pto:0},tot=o.h+o.hol+o.pto,pay=pays.get(ds),hd=holOn(ds);
       const ty=o.ot>0?"ot":o.h>0?"w":o.hol>0?"hol":o.pto>0?"pto":ds<t?"off":"fut";
-      const sub=o.ot>0?`+${f1(o.ot)} OT`:o.h>0&&o.hol?"+Holiday":o.h>0&&o.pto?"+PTO":ty==="hol"?"Holiday":ty==="pto"?"PTO":"";
-      h+=`<button type="button" class="dc ${ty}${ds===t?" td":""}${pay?" pay":""}" data-cd="${ds}" title="${pay?`Ngày nhận check · ${pay.est?"ước tính ":""}${money(pay.v)}`:""}">${pay?`<i class="pm">${payLab(pay)}</i>`:""}<span class="n">${+ds.slice(8)}</span><span class="p">${tot?f1(tot):ty==="fut"?"·":""}</span><span class="o">${sub}</span></button>`}
+      const sub=o.ot>0?`+${f1(o.ot)} OT`:o.h>0&&o.hol?"+Holiday":o.h>0&&o.pto?"+PTO":ty==="hol"?(hd?hd.sh:"Holiday"):ty==="pto"?"PTO":hd?hd.sh:"";
+      h+=`<button type="button" class="dc ${ty}${ds===t?" td":""}${pay?" pay":""}${hd?" hd":""}" data-cd="${ds}" title="${[hd?"🎉 "+hd.nm:"",pay?`Ngày nhận check · ${pay.est?"ước tính ":""}${money(pay.v)}`:""].filter(Boolean).join(" · ")}">${pay?`<i class="pm">${payLab(pay)}</i>`:""}<span class="n">${+ds.slice(8)}</span><span class="p">${tot?f1(tot):hd?"🎉":ty==="fut"&&!fut?"·":""}</span><span class="o">${esc(sub)}</span></button>`}
     h+=`</div></div>`}
-  h+=`<div class="calk"><span><i class="k w"></i>Ca làm</span><span><i class="k ot"></i>OT</span><span><i class="k hol"></i>Holiday</span><span><i class="k pto"></i>PTO</span><span><i class="k pay"></i>Lương</span></div>`;
+  h+=`<div class="calk"><span><i class="k w"></i>Ca làm</span><span><i class="k ot"></i>OT</span><span><i class="k hol"></i>Holiday</span><span><i class="k pto"></i>PTO</span><span><i class="k pay"></i>Lương</span><span>🎉 Ngày lễ</span></div>`;
+  {const nh=nextHol(t,90);if(nh)h+=`<button type="button" class="calhol" data-cd="${nh.d}">🎉 Lễ sắp tới: <b>${esc(nh.nm)}</b> · ${dowl(nh.d)} ${dmy(nh.d)} · ${nh.k===0?"hôm nay":nh.k===1?"ngày mai":`còn ${nh.k} ngày`}</button>`}
   box.innerHTML=h;
   renderMonthChecks(mk,calc);
 }
 $("#mod-work").addEventListener("click",e=>{
   const nav=e.target.closest("#wkCal [data-cm]");if(nav){calM=mShift(calM||monthOf(today()),+nav.dataset.cm);return renderWork()}
+  const cpb=e.target.closest("#wkCal [data-wkcp]");if(cpb)return copyPrevWeek(cpb.dataset.wkcp);
   const c=e.target.closest("#wkCal [data-cd]");if(!c)return;
   const d=c.dataset.cd;
   if(c.classList.contains("pay"))return openPay(d);
   const ss=DB.shifts.filter(s=>s.date===d).sort((a,b)=>(isLeave(a)-isLeave(b))||String(a.start).localeCompare(String(b.start)));
+  // ngày lễ chưa ghi gì: mở sẵn Holiday 8h có tên ngày lễ
+  const hd=holOn(d);
+  if(!ss.length&&hd){openShift(null,d,"hol");$("#shForm").note.value=hd.nm;return}
   ss.length?openShift(ss[0].id):openShift(null,d);
 });
+// chép các ca làm của tuần trước sang ngày tương ứng tuần này (chỉ ngày đã qua, còn trống, không phải ngày lễ)
+function copyPrevWeek(w0){
+  const t=today(),hs=new Set(DB.shifts.map(s=>s.date)),add=[];
+  for(const s of DB.shifts){if(isLeave(s)||s.date<addDays(w0,-7)||s.date>addDays(w0,-1))continue;const d=addDays(s.date,7);
+    if(d<=t&&!hs.has(d)&&!holOn(d)){hs.add(d);add.push({id:uid(),date:d,kind:"work",start:s.start,end:s.end,brk:n(s.brk),note:""})}}
+  if(!add.length)return;DB.shifts.push(...add);save();renderWork();
+  toast(`Đã chép ${add.length} ca từ tuần trước`,()=>{const ids=new Set(add.map(x=>x.id));DB.shifts=DB.shifts.filter(s=>!ids.has(s.id));save();renderWork()});
+}
 {const rw=renderWork;renderWork=function(){if(!calM)calM=monthOf(today());const r=rw.apply(this,arguments);renderCal();return r}}
 {const rs=renderSpend;renderSpend=function(){const r=rs.apply(this,arguments);renderPie();return r}}
 
@@ -2384,8 +2450,8 @@ function renderMonthChecks(mk,calc){
   let k=Math.floor((dayDiff(first,payStart())-PAY_LAG)/14)-1;
   for(let i=0;i<5;i++,k++){const pp=payPeriod(k);if(monthOf(pp.pay)===mk)rows.push(pp)}
   let tot=0,anyEst=false;
-  const body=rows.map(pp=>{const q=payNet(pp,calc,ratio);tot+=q.v;if(q.est)anyEst=true;
-    return `<button type="button" class="mcr${q.est?"":" got"}" data-pay="${pp.pay}"><span class="d">${dowl(pp.pay)} ${dmy(pp.pay)}</span><span class="k">kỳ ${dmy(pp.st)}–${dmy(pp.en)}</span><b class="${q.est?"est":"pos"}">${q.est&&!q.v?"—":(q.est?"~":"")+money(q.v)+(q.est?"":" ✓")}</b></button>`}).join("");
+  const body=rows.map(pp=>{const q=payNet(pp,calc,ratio),pj=q.est?payProj(pp,calc,ratio):null,v=pj?pj.v:q.v;tot+=v;if(q.est)anyEst=true;
+    return `<button type="button" class="mcr${q.est?"":" got"}" data-pay="${pp.pay}"><span class="d">${dowl(pp.pay)} ${dmy(pp.pay)}</span><span class="k">kỳ ${dmy(pp.st)}–${dmy(pp.en)}${pj?` · <i class="pj">dự kiến</i>`:""}</span><b class="${q.est?"est":"pos"}">${pj?"≈"+money(pj.v):q.est&&!q.v?"—":(q.est?"~":"")+money(q.v)+(q.est?"":" ✓")}</b></button>`}).join("");
   box.innerHTML=`<div class="mch"><span>💵 Check ${mLabel(mk).toLowerCase()}</span><b class="pos">${rows.length&&tot>0?(anyEst?"~":"")+money(tot):"—"}</b></div>${body||`<p class="muted" style="margin:4px 0 0">Không có check trong tháng này.</p>`}`;
 }
 $("#wkCheck").addEventListener("click",e=>{const r=e.target.closest("[data-pay]");if(r)openPay(r.dataset.pay)});

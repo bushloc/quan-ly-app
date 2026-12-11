@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>Quản Lý Cá Nhân</title>
-<link rel="stylesheet" href="app.css?v=1.9.95">
+<link rel="stylesheet" href="app.css?v=1.9.96">
 </head>
 <body>
 <div id="app">
@@ -95,6 +95,10 @@
     <div class="spsum2" id="spSum"></div>
     <details class="spcat" id="spCat"><summary>Xem chi tiết theo danh mục</summary><div id="spCatBody"></div></details>
   </div>
+  <div class="card spbud"><!-- v1.9.96: Ngân sách ngay dưới Còn lại -->
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">🎯 Ngân sách</h3><button class="btn" id="spBudgetEdit">Chỉnh ngân sách</button></div>
+    <div id="spBars"></div>
+  </div>
   <div class="card qacard">
     <div class="qah"><h3>✏️ Ghi khoản mới</h3><button type="button" class="btn primary" id="qaOpen">+ Ghi khoản</button></div>
     <div class="qashort" id="qaShort"></div>
@@ -111,10 +115,6 @@
   <div class="grid2 sp-top">
     <div class="card" id="fxCard"></div>
     <div class="card" id="ccCard"></div>
-  </div>
-  <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">🎯 Ngân sách</h3><button class="btn" id="spBudgetEdit">Chỉnh ngân sách</button></div>
-    <div id="spBars"></div>
   </div>
 </div>
 
@@ -371,6 +371,6 @@
 
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=1.9.95"></script>
+<script src="app.js?v=1.9.96"></script>
 </body>
 </html>

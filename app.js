@@ -1,7 +1,7 @@
 "use strict";
 /* ==== js/storage.js ==== */
 
-const APP_VER="1.9.96";
+const APP_VER="1.9.97";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const money=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -2460,7 +2460,7 @@ $("#wkCheck").addEventListener("click",e=>{const r=e.target.closest("[data-pay]"
 (()=>{
   const box=$("#mod-set");if(!box)return;
   const cards=[...box.querySelectorAll(":scope>.card")],ttl=c=>(c.querySelector("h3")||{}).textContent||"";
-  const G=[["Lương & chi tiêu",["Lương","Chi cố định","Thẻ tín dụng"]],["eBay",["Phí eBay"]],["Đầu tư",["Giá cổ phiếu","Nhắc góp Roth"]],["Dữ liệu",["Đồng bộ","Sao lưu"]],["Ứng dụng",["Giao diện","Số trên biểu tượng"]]];
+  const G=[["Lương & chi tiêu",["Lương","Chi cố định","Thẻ tín dụng"]],["eBay",["Phí eBay"]],["Đầu tư",["Giá cổ phiếu","Nhắc góp Roth"]],["Dữ liệu",["Đồng bộ","Apple Pay","Sao lưu"]],["Ứng dụng",["Giao diện","Số trên biểu tượng"]]];
   const used=new Set(),anchor=$("#appVer");
   for(const [g,ks] of G){
     const hd=document.createElement("div");hd.className="setgrp";hd.textContent=g;
@@ -2592,6 +2592,7 @@ function addExpense(x,label){
   const e={id:uid(),date:x.date||today(),type:x.type||"chi",amount:n(x.amount),cat:x.cat,note:(x.note||"").trim()};
   // thẻ: theo khoản mẫu nếu có, không thì thẻ dùng lần trước (chỉ khoản chi)
   {const cid=e.type==="chi"?(x.card!==undefined?x.card:lastCardId()):"";if(cid&&useCards().some(c=>c.id===cid))e.card=cid}
+  if(x.ap)e.ap=String(x.ap); // v1.9.97: id khoản chờ từ Apple Pay (chống ghi trùng giữa các máy)
   DB.expenses.push(e);save();if(typeof spM!=="undefined")spM=monthOf(e.date);
   const re=()=>{const m=curMod();if(m==="spend")renderSpend();else if(m==="home")renderHome();else if(typeof renderToday==="function"&&m==="today")renderToday()};re();
   toast(`${label||"Đã thêm"} ${e.type==="thu"?"+":""}${money(e.amount)} · ${e.cat}${e.note?" · "+e.note:""}${cardOf(e)?" · 💳 "+cardOf(e).name:""}`,()=>{const i=DB.expenses.findIndex(y=>y.id===e.id);if(i>=0){DB.expenses.splice(i,1);save();re()}});
@@ -2611,6 +2612,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
   <div class="qas-p" role="dialog" aria-label="Ghi khoản">
     <div class="qas-g"></div>
     <div class="qas-top"><div class="qas-seg"><button type="button" data-qty="chi" class="on">Chi</button><button type="button" data-qty="thu">Thu</button></div><button type="button" class="qas-x" data-qax aria-label="Đóng">✕</button></div>
+    <div class="qas-from hidden" id="qaFrom"></div>
     <div class="qas-amt" id="qaAmt"><span>$</span><b>0</b></div>
     <div class="qas-note"><input id="qaNote" placeholder="Nơi mua / ghi chú (tuỳ chọn)" autocomplete="off" enterkeyhint="done"><div class="qas-sug" id="qaSug"></div></div>
     <div class="qashort qas-short" id="qaSheetShort"></div>
@@ -2620,7 +2622,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
     <div class="qas-kp" id="qaKp">${["1","2","3","4","5","6","7","8","9",".","0","⌫"].map(k=>`<button type="button" data-qk="${k}">${k}</button>`).join("")}</div>
     <button type="button" class="btn primary qas-save" id="qaSave" disabled>Lưu</button>
   </div></div>`);
-  const sh=$("#qaSheet"),st={type:"chi",amt:"",cat:"",date:today(),catHand:false,card:""};
+  const sh=$("#qaSheet"),st={type:"chi",amt:"",cat:"",date:today(),catHand:false,card:"",pre:null};
   const amtV=()=>parseFloat(st.amt||"0")||0;
   function paint(){
     $$("#qaSheet [data-qty]").forEach(b=>b.classList.toggle("on",b.dataset.qty===st.type));
@@ -2642,13 +2644,19 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
     $("#qaSug").innerHTML=a.map((o,i)=>`<button type="button" data-qs="${i}"><span>${catIc(o.cat)}</span>${esc(o.note)}</button>`).join("");$("#qaSug")._a=a;
     const sbox=$("#qaSheetShort");if(st.type==="chi"&&!st.amt&&!q){qaShortInto(sbox)}else sbox.innerHTML="";sbox.classList.toggle("hidden",!sbox.innerHTML)}
   function qaShortInto(box){const t=qaTemplates();box._t=t;box._last=null;box.innerHTML=t.map((o,i)=>`<button type="button" class="qsc" data-qt="${i}"><span>${catIc(o.cat)}</span><b>${money(o.amount)}</b><em>${esc(o.note||o.cat)}</em></button>`).join("")}
-  window.qaOpen=(type)=>{st.type=type||"chi";st.amt="";st.cat="";st.catHand=false;st.date=today();st.card=lastCardId();$("#qaNote").value="";
+  /* pre (v1.9.97, Apple Pay / link ?chi=): {amt, note, card (id), date, from (HTML dòng trên cùng), onSave(e), onSkip(), onClose()} */
+  window.qaOpen=(type,pre)=>{st.type=type||"chi";st.amt="";st.cat="";st.catHand=false;st.date=today();st.card=lastCardId();$("#qaNote").value="";st.pre=pre||null;
     try{const c=localStorage.getItem("lastCat");if(c&&DB.cats.includes(c)&&st.type==="chi")st.cat=c}catch(e){}
+    if(pre){if(pre.amt)st.amt=String(pre.amt);if(pre.note){$("#qaNote").value=pre.note;const c=qCat(pre.note);if(c)st.cat=c}
+      if(pre.card!==undefined&&pre.card!==null)st.card=pre.card;if(pre.date)st.date=pre.date}
+    {const f=$("#qaFrom");f.innerHTML=pre&&pre.from||"";f.classList.toggle("hidden",!f.innerHTML)}
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     sh.classList.remove("hidden");sh.setAttribute("aria-hidden","false");requestAnimationFrame(()=>sh.classList.add("on"));document.documentElement.classList.add("qa-lock");paint()};
-  window.qaClose=()=>{sh.classList.remove("on");sh.setAttribute("aria-hidden","true");document.documentElement.classList.remove("qa-lock");$("#qaNote").blur();setTimeout(()=>sh.classList.add("hidden"),220)};
+  window.qaIsOpen=()=>sh.getAttribute("aria-hidden")==="false";
+  window.qaClose=()=>{const p=st.pre;st.pre=null;if(p&&p.onClose)try{p.onClose()}catch(e){}sh.classList.remove("on");sh.setAttribute("aria-hidden","true");document.documentElement.classList.remove("qa-lock");$("#qaNote").blur();setTimeout(()=>sh.classList.add("hidden"),220)};
   sh.addEventListener("click",e=>{
     if(e.target.closest("[data-qax]")){qaClose();return}
+    if(e.target.closest("[data-qskip]")){const p=st.pre;if(p&&p.onSkip){p.onClose=null;p.onSkip()}qaClose();return}
     const ty=e.target.closest("[data-qty]");if(ty){st.type=ty.dataset.qty;st.cat="";st.catHand=false;paint();return}
     const k=e.target.closest("[data-qk]");if(k){const v=k.dataset.qk;let a=st.amt;
       if(v==="⌫")a=a.slice(0,-1);else if(v==="."){if(!a.includes("."))a=(a||"0")+"."}
@@ -2663,7 +2671,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
   $("#qaNote").addEventListener("input",()=>{if(!st.catHand){const c=qCat($("#qaNote").value);if(c)st.cat=c}paint()});
   $("#qaNote").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#qaNote").blur()}});
   $("#qaDate").addEventListener("change",()=>{if($("#qaDate").value){st.date=$("#qaDate").value;paint()}});
-  $("#qaSave").onclick=()=>{const v=amtV();if(!(v>0))return;if(st.type==="chi")setLastCard(st.card);addExpense({type:st.type,amount:v,cat:st.cat,note:$("#qaNote").value,date:st.date,card:st.type==="chi"?st.card:""});qaClose()};
+  $("#qaSave").onclick=()=>{const v=amtV();if(!(v>0))return;if(st.type==="chi")setLastCard(st.card);const p=st.pre;const e=addExpense({type:st.type,amount:v,cat:st.cat,note:$("#qaNote").value,date:st.date,card:st.type==="chi"?st.card:"",...(p&&p.ap?{ap:p.ap}:{})});
+    if(p&&p.onSave){p.onClose=null;try{p.onSave(e,st)}catch(x){}}qaClose()};
   // bàn phím máy tính
   addEventListener("keydown",e=>{if(sh.classList.contains("hidden")||e.target===$("#qaNote"))return;
     if(e.key==="Escape"){qaClose();return}if(e.key==="Enter"){$("#qaSave").click();return}
@@ -2722,6 +2731,141 @@ document.addEventListener("paste",e=>{const x=e.target;if(!x.matches||!x.matches
  ["blur","change","keyup"].forEach(ev=>document.addEventListener(ev,e=>{const x=e.target;if(!x.matches||!x.matches(OID_SEL))return;const nv=oidFmt(x.value);if(nv!==x.value){x.value=nv;if(ev!=="change")x.dispatchEvent(new Event("input",{bubbles:true}))}oidState(x)},true));
  document.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches(OID_SEL))oidState(e.target)},true);}
 {const o0=openItem;openItem=function(){const r=o0.apply(this,arguments);try{const x=F("orderId");oidPrep(x);oidState(x)}catch(e){}return r}}
+
+;
+/* ==== js/applepay.js ==== */
+
+/* ===== Apple Pay tự ghi (v1.9.97) =====
+   iPhone không cho app đọc thông báo, và Phím tắt không mở thẳng app trên màn hình chính (link luôn mở Safari).
+   Nên: Phím tắt "Giao dịch" (Wallet) gửi số tiền + cửa hàng + thẻ vào hộp chờ trên Supabase (bảng ql_inbox, qua hàm ql_add_chi + mã riêng).
+   Mở app (hoặc mỗi lần đồng bộ) → lấy khoản chờ → mở bảng Ghi khoản điền sẵn. KHÔNG tự lưu: J chọn danh mục rồi bấm Lưu.
+   Lưu xong khoản có ap = id dòng chờ, nên máy khác thấy đã ghi thì chỉ xoá dòng chờ, không hỏi lại.
+   Thêm: link ?chi=12.50&the=Chase&ghi=Starbucks (mở trong trình duyệt) cũng mở bảng điền sẵn. */
+const AP_SQL=`-- Quản Lý: hộp chờ Apple Pay. Chạy 1 lần (chạy lại cũng không sao).
+create table if not exists public.ql_hook(
+  user_id uuid primary key references auth.users on delete cascade,
+  secret text unique not null);
+create table if not exists public.ql_inbox(
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  amount text, merchant text, card text,
+  created_at timestamptz not null default now());
+alter table public.ql_hook enable row level security;
+alter table public.ql_inbox enable row level security;
+grant select, insert, update, delete on public.ql_hook to authenticated;
+grant select, delete on public.ql_inbox to authenticated;
+drop policy if exists "ql hook own" on public.ql_hook;
+create policy "ql hook own" on public.ql_hook for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "ql inbox read" on public.ql_inbox;
+create policy "ql inbox read" on public.ql_inbox for select to authenticated using (user_id = auth.uid());
+drop policy if exists "ql inbox del" on public.ql_inbox;
+create policy "ql inbox del" on public.ql_inbox for delete to authenticated using (user_id = auth.uid());
+create or replace function public.ql_add_chi(k text, amount text default '', merchant text default '', card text default '')
+returns text language plpgsql security definer set search_path = public as $$
+declare u uuid;
+begin
+  select user_id into u from ql_hook where secret = k;
+  if u is null then raise exception 'Sai ma'; end if;
+  if (select count(*) from ql_inbox where user_id = u) >= 200 then raise exception 'Hop cho day'; end if;
+  insert into ql_inbox(user_id, amount, merchant, card) values (u, left(amount, 40), left(merchant, 120), left(card, 120));
+  return 'ok';
+end $$;
+revoke all on function public.ql_add_chi(text, text, text, text) from public;
+grant execute on function public.ql_add_chi(text, text, text, text) to anon, authenticated;
+`;
+// "$1,234.56" / "12,50 $" / "US$ 7.5" → "1234.56" (chuỗi cho bàn phím của bảng nhập)
+function apAmt(v){let s=String(v||"").replace(/[^\d.,]/g,"");if(!s)return "";
+  const lc=s.lastIndexOf(","),ld=s.lastIndexOf(".");
+  if(lc>=0&&ld>=0)s=lc>ld?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  else if(lc>=0)s=/,\d{1,2}$/.test(s)&&s.split(",").length===2?s.replace(",","."):s.replace(/,/g,"");
+  const x=parseFloat(s);if(!(x>0)||x>=1e7)return "";
+  return (Math.round(x*100)/100).toFixed(2).replace(/\.00$/,"")}
+// tên thẻ trong Wallet ("Chase Freedom Unlimited", "Apple Card", "…1234") → id thẻ trong app. Đã từng chọn tay thì nhớ.
+const apKey=s=>unacc(String(s||"")).replace(/[^a-z0-9]+/g," ").trim();
+function apCard(w){const k=apKey(w);if(!k)return null;const cs=useCards();
+  const m=(S().apMap||{})[k];if(m!==undefined&&(m===""||cs.some(c=>c.id===m)))return m;
+  const l4=/(\d{4})\D*$/.exec(String(w));if(l4){const c=cs.find(c=>c.last4&&String(c.last4).slice(-4)===l4[1]);if(c)return c.id}
+  const wt=new Set(k.split(" ").filter(t=>t.length>1&&!/^\d+$/.test(t)));let best=null,bs=0,tie=false;
+  for(const c of cs){const ct=apKey(c.name).split(" ").filter(t=>t.length>1);if(!ct.length)continue;
+    const hit=ct.filter(t=>wt.has(t)).length;if(!hit)continue;const sc=hit/ct.length+hit*.01;
+    if(sc>bs){bs=sc;best=c.id;tie=false}else if(sc===bs)tie=true}
+  return best&&!tie?best:null}
+function apLearn(w,cid){const k=apKey(w);if(!k)return;const m=S().apMap||(S().apMap={});if(m[k]!==cid){m[k]=cid;save()}}
+const apDay=t=>{const d=new Date(t);return isNaN(d)?today():d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+
+// ---- hộp chờ trên cloud ----
+let apQ=[],apBusy=false,apSkip=new Set(),apErr="";
+const apOn=()=>{const c=cget();return !!(c.on&&sb&&sbUser)};
+async function apCheck(){
+  if(apBusy||!apOn()||document.hidden)return;apBusy=true;
+  try{const {data,error}=await sb.from("ql_inbox").select("id,amount,merchant,card,created_at").order("created_at").limit(50);
+    if(error){apErr=/ql_inbox|relation|schema cache|does not exist/i.test(error.message||"")?"nosql":error.message;return}
+    apErr="";const done=new Set(DB.expenses.filter(e=>e.ap).map(e=>e.ap));
+    const old=(data||[]).filter(r=>done.has(String(r.id)));if(old.length)await sb.from("ql_inbox").delete().in("id",old.map(r=>r.id));
+    apQ=(data||[]).filter(r=>!done.has(String(r.id)));
+  }catch(e){}finally{apBusy=false;apUi()}
+  apNext()}
+function apNext(){
+  const r=apQ.find(x=>!apSkip.has(x.id));if(!r||(window.qaIsOpen&&qaIsOpen()))return;
+  const left=apQ.filter(x=>!apSkip.has(x.id)).length,amt=apAmt(r.amount),cid=apCard(r.card),day=apDay(r.created_at);
+  const d=new Date(r.created_at),tm=isNaN(d)?"":String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  const gone=async()=>{apQ=apQ.filter(x=>x.id!==r.id);try{await sb.from("ql_inbox").delete().eq("id",r.id)}catch(e){}apUi()};
+  qlog("Apple Pay: mở khoản chờ "+(r.amount||"")+" "+(r.merchant||""));
+  qaOpen("chi",{amt,note:String(r.merchant||"").trim(),card:cid===null?undefined:cid,date:day,ap:String(r.id),
+    from:`<span>🍎 Apple Pay${tm?" · "+tm+(day!==today()?" "+dm(day):""):""}${r.card?" · "+esc(r.card):""}${left>1?` · <b>còn ${left-1} khoản</b>`:""}</span><button type="button" data-qskip>Bỏ khoản này</button>`,
+    onSave:(e,st)=>{if(r.card&&e.type==="chi")apLearn(r.card,e.card||"");gone().then(()=>setTimeout(apNext,350))},
+    onSkip:()=>{gone().then(()=>setTimeout(apNext,350))},
+    onClose:()=>{apSkip.add(r.id)}}); // đóng ✕ = để sau: lần mở app tới hỏi lại
+}
+// gọi sau mỗi lần đồng bộ (mở app, mỗi phút, quay lại app)
+{const cs0=cloudSync;cloudSync=async function(){const r=await cs0.apply(this,arguments);apCheck();return r}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")apSkip.clear()});
+
+// ---- Cài đặt ----
+let apSecret="";
+setTimeout(()=>apUi(),0);
+function apUi(){const b=$("#apBody");if(!b)return;const c=cget();
+  if(!c.on){b.innerHTML=`<p class="muted" style="margin:0">Trả bằng Apple Pay xong, lần mở app sau sẽ hiện sẵn bảng Ghi khoản (số tiền, thẻ, cửa hàng). Cần bật <b>☁️ Đồng bộ cloud</b> ở trên trước.</p>`;return}
+  const ref=(/^https:\/\/([\w-]+)\.supabase\.co/.exec(c.url||"")||[])[1]||"";
+  const row=(lab,v,k)=>`<div class="aprow"><span>${lab}</span><code class="mono">${esc(v)}</code><button type="button" class="btn" data-apcp="${k}">Chép</button></div>`;
+  b.innerHTML=`<p class="muted" style="margin-top:0">Phím tắt trên iPhone gửi khoản Apple Pay vào hộp chờ. Mở app là bảng Ghi khoản hiện sẵn, bạn chọn danh mục rồi bấm Lưu. Không bao giờ tự lưu.</p>
+    <ol class="apsteps">
+      <li>Chép đoạn lệnh, mở Supabase → SQL Editor, dán và bấm <b>Run</b> (1 lần).<div class="row"><button type="button" class="btn" data-apcp="sql">📋 Chép đoạn lệnh</button>${ref?`<a class="btn" href="https://supabase.com/dashboard/project/${ref}/sql/new" target="_blank" rel="noopener">Mở SQL Editor ↗</a>`:""}</div></li>
+      <li>Tạo mã riêng cho Phím tắt.<div class="row"><button type="button" class="btn primary" id="apMake">${apSecret?"Tạo mã mới":"Kiểm tra & tạo mã"}</button></div></li>
+    </ol>
+    ${apErr==="nosql"?`<p class="neg" style="margin:6px 0">Chưa có hộp chờ trên Supabase: làm bước 1 trước.</p>`:apErr?`<p class="neg" style="margin:6px 0">⚠️ ${esc(apErr)}</p>`:""}
+    ${apSecret?`<div class="apkeys"><p style="margin:4px 0">Điền 3 thứ này vào Phím tắt (xem hướng dẫn):</p>
+      ${row("Địa chỉ",c.url+"/rest/v1/rpc/ql_add_chi","url")}${row("apikey",c.key,"key")}${row("Mã (k)",apSecret,"k")}
+      <div class="row"><button type="button" class="btn" id="apTest">Gửi thử $1.23</button></div></div>`:""}
+    <p class="hint" style="margin-bottom:0">${apQ.length?`Đang chờ: ${apQ.length} khoản. `:""}Tên thẻ trong Wallet được khớp với thẻ trong app; chọn lại thẻ khác 1 lần là app nhớ.</p>`;
+}
+async function apLoadSecret(){if(!apOn())return;try{const {data,error}=await sb.from("ql_hook").select("secret").eq("user_id",sbUser.id).maybeSingle();
+  if(error){apErr=/ql_hook|relation|schema cache|does not exist/i.test(error.message||"")?"nosql":error.message}else{apErr="";apSecret=data&&data.secret||""}}catch(e){}apUi()}
+const apCopy=async(t,btn)=>{try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent="✓ Đã chép";setTimeout(()=>btn.textContent=o,1500)}catch(e){toast("Không chép được, giữ ngón tay để chép tay")}};
+document.addEventListener("click",async e=>{
+  const cp=e.target.closest("[data-apcp]");if(cp){const c=cget(),k=cp.dataset.apcp;apCopy(k==="sql"?AP_SQL:k==="url"?c.url+"/rest/v1/rpc/ql_add_chi":k==="key"?c.key:apSecret,cp);return}
+  if(e.target.closest("#apMake")){if(!apOn())return toast("Cloud chưa sẵn sàng, thử lại sau vài giây");
+    if(apSecret&&!await ask("Tạo mã mới? Mã cũ trong Phím tắt sẽ không dùng được nữa."))return;
+    const a=new Uint8Array(18);crypto.getRandomValues(a);const s=[...a].map(x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
+    const {error}=await sb.from("ql_hook").upsert({user_id:sbUser.id,secret:s},{onConflict:"user_id"});
+    if(error){apErr=/ql_hook|relation|schema cache|does not exist/i.test(error.message||"")?"nosql":error.message;apUi();return}
+    apErr="";apSecret=s;apUi();toast("Đã tạo mã");return}
+  if(e.target.closest("#apTest")){const c=cget();
+    try{const r=await fetch(c.url+"/rest/v1/rpc/ql_add_chi",{method:"POST",headers:{apikey:c.key,"Content-Type":"application/json"},body:JSON.stringify({k:apSecret,amount:"$1.23",merchant:"Thử Apple Pay",card:""})});
+      if(!r.ok)throw new Error((await r.text()).slice(0,160));toast("Đã gửi thử, đang mở…");apSkip.clear();apCheck()}catch(x){toast("Gửi thử lỗi: "+x.message)}}
+});
+{const so=showMod;showMod=function(m){const r=so.apply(this,arguments);if(m==="set")apLoadSecret();return r}}
+
+// ---- link ?chi=…&the=…&ghi=… (trình duyệt / Safari) ----
+function apBoot(){
+  let q;try{q=new URLSearchParams(location.search)}catch(e){return}
+  if(!q.has("chi"))return;
+  const amt=apAmt(q.get("chi")),w=q.get("the")||"",cid=apCard(w);
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
+  qaOpen("chi",{amt,note:(q.get("ghi")||"").trim(),card:cid===null?undefined:cid,
+    from:w?`<span>🔗 Từ link · ${esc(w)}</span>`:"",onSave:(e)=>{if(w)apLearn(w,e.card||"")}});
+}
 
 ;
 /* ==== js/invest.js ==== */
@@ -3342,7 +3486,7 @@ function homeInvCard(){
   await loadDb();applyTheme();
   const p=await mget("pct");if(p)PCT=p.value;$("#pct").value=PCT;
   await reload();
-  showMod("home");
+  showMod("home");try{apBoot()}catch(e){}
   try{await rescueLocal()}catch(e){}
   cloudStart();
   if("serviceWorker" in navigator&&location.protocol==="https:"){

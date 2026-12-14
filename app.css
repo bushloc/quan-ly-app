@@ -1426,6 +1426,16 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 /* tổng kết tháng: cột 0 giờ mờ */
 .ms-c.zero{opacity:.45}
 .mcr .k .pj{font-style:normal;color:var(--muted);font-size:11.5px}
+/* v1.9.97 Apple Pay tự ghi */
+.qas-from{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
+.qas-from span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qas-from button{flex:none;border:1px solid var(--line);background:none;color:var(--muted);border-radius:99px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:30px}
+.apsteps{margin:6px 0;padding-left:20px}.apsteps li{margin:6px 0}.apsteps .row{margin-top:6px}
+.aprow{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;margin:6px 0}
+.aprow span{font-size:13px;color:var(--muted)}.aprow code{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aprow .btn{padding:6px 12px;min-height:34px}
+.qas-p>*{flex-shrink:0} /* thêm dòng Apple Pay: không bóp hàng thẻ, bảng cuộn được (nút Lưu vẫn dính đáy) */
+#apSet a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
 /* ==== css/invest.css ==== */
 /* ===== Đầu tư ===== */

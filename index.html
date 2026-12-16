@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>Quản Lý Cá Nhân</title>
-<link rel="stylesheet" href="app.css?v=1.9.97">
+<link rel="stylesheet" href="app.css?v=1.9.98">
 </head>
 <body>
 <div id="app">
@@ -299,7 +299,7 @@
       <label>Số tiền ($)<input name="amount" type="number" step="0.01" min="0" required></label>
       <label>Danh mục<select name="cat"></select></label>
       <label>Ghi chú<input name="note"></label>
-      <label>Thẻ<select name="card"></select></label>
+      <label class="exCardL">Thẻ<select name="card" class="hidden"></select><button type="button" class="cpk-btn" id="exCardBtn"></button></label>
     </div>
     <div class="df"><button type="button" class="btn danger" id="exDel">Xoá</button><div class="row"><button type="button" class="btn" data-close-dlg="exDlg">Huỷ</button><button class="btn primary">Lưu</button></div></div>
   </form>
@@ -375,6 +375,6 @@
 
 
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=1.9.97"></script>
+<script src="app.js?v=1.9.98"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 "use strict";
 /* ==== js/storage.js ==== */
 
-const APP_VER="1.9.97";
+const APP_VER="1.9.98";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const money=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1160,6 +1160,27 @@ function cardSpendRows(cs,sel,mk,open){
 }
 // mở Thu & Chi ở ô Chi theo thẻ (từ dòng gọn ở Tổng quan)
 function openCardSpend(mk){spM=mk;spCard=null;showMod("spend");setTimeout(()=>{const l=$("#cbCard");if(l)l.scrollIntoView({behavior:"smooth",block:"start"})},60)}
+/* Chọn thẻ (v1.9.98, J: "drop down cho dễ chọn"): nút hiện thẻ đang chọn → bảng danh sách dòng to, đủ mọi thẻ, không phải cuộn ngang.
+   Bảng gắn vào trong host (khung Ghi khoản hoặc hộp Sửa) để nằm trên cùng lớp với host. */
+function cardBtnHtml(id,attr){
+  const c=id?useCards().find(x=>x.id===id):null;
+  return `<button type="button" class="cpk-btn${c?"":" none"}" ${attr}${c?` style="--cc:${cardColor(c)}"`:""}><span class="cpk-ic">💳</span>${c?`<i class="ccdot"></i><b>${esc(c.name)}</b>${c.last4?`<small class="mono">••${esc(c.last4)}</small>`:""}`:`<b>Không ghi thẻ</b>`}<span class="cpk-chev">▾</span></button>`;
+}
+function openCardPick(host,cur,onPick){
+  closeCardPick();
+  const cs=useCards(),row=(id,inner,st)=>`<button type="button" class="cpk-row${(cur||"")===id?" on":""}" data-cpk="${esc(id)}"${st?` style="${st}"`:""}>${inner}<span class="cpk-ok">${(cur||"")===id?"✓":""}</span></button>`;
+  host.insertAdjacentHTML("beforeend",`<div class="cpk" id="cardPick"><div class="cpk-bd" data-cpkx></div><div class="cpk-p" role="listbox" aria-label="Chọn thẻ">
+    <div class="cpk-h"><b>Chọn thẻ</b><button type="button" class="cpk-x" data-cpkx aria-label="Đóng">✕</button></div>
+    <div class="cpk-l">${cs.map(c=>row(c.id,`<i class="ccdot"></i><span class="cpk-n"><b>${esc(c.name)}</b>${c.last4?`<small class="mono">••${esc(c.last4)}</small>`:""}</span>${isDebit(c)?`<em class="cpk-t">Debit</em>`:""}`,`--cc:${cardColor(c)}`)).join("")}
+    ${row("",`<i class="ccdot"></i><span class="cpk-n"><b>Không ghi thẻ</b></span>`)}</div></div></div>`);
+  const el=$("#cardPick");
+  el.onclick=e=>{e.stopPropagation();const r=e.target.closest("[data-cpk]");if(r){closeCardPick();onPick(r.dataset.cpk);return}if(e.target.closest("[data-cpkx]"))closeCardPick()};
+  const on=el.querySelector(".cpk-row.on");if(on)on.scrollIntoView({block:"nearest"});
+}
+function closeCardPick(){const el=$("#cardPick");if(el)el.remove()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#cardPick")){e.preventDefault();e.stopPropagation();closeCardPick()}},true);
+function paintExCard(){const f=$("#exForm"),b=$("#exCardBtn");if(!b)return;b.outerHTML=cardBtnHtml(f.card.value,'id="exCardBtn"');
+  $("#exCardBtn").onclick=()=>openCardPick($("#exDlg"),f.card.value,id=>{if(id&&![...f.card.options].some(o=>o.value===id))fillCardSel(f.card,id);f.card.value=id;paintExCard()})}
 function fillCardSel(sel,val){
   const cs=useCards();sel.innerHTML=`<option value="">Không ghi thẻ</option>`+cs.map(c=>`<option value="${esc(c.id)}">${esc(cardLabel(c))}</option>`).join("");
   if(val&&!cs.some(c=>c.id===val))sel.insertAdjacentHTML("beforeend",`<option value="${esc(val)}">(thẻ đã xoá)</option>`);
@@ -1315,7 +1336,7 @@ let exCur=null;
 function openExpense(id){
   exCur=DB.expenses.find(e=>e.id===id);if(!exCur)return;
   const f=$("#exForm");f.date.value=exCur.date;f.type.value=exCur.type;f.amount.value=exCur.amount;f.note.value=exCur.note||"";
-  fillCats(f.cat,exCur.cat);fillCardSel(f.card,exCur.card);exCardVis();$("#exDlg").showModal();
+  fillCats(f.cat,exCur.cat);fillCardSel(f.card,exCur.card);paintExCard();exCardVis();$("#exDlg").showModal();
 }
 $("#exForm").onsubmit=e=>{
   e.preventDefault();const f=e.target;
@@ -1325,6 +1346,7 @@ $("#exForm").onsubmit=e=>{
   save();$("#exDlg").close();renderSpend();
 };
 // ô Thẻ chỉ hiện với khoản Chi khi đã có thẻ (hoặc khoản này đã có thẻ)
+$("#exDlg").addEventListener("close",closeCardPick);
 function exCardVis(){const f=$("#exForm");f.card.closest("label").classList.toggle("hidden",f.type.value!=="chi"||(!useCards().length&&!f.card.value))}
 $("#exForm").type.addEventListener("change",exCardVis);
 $("#exDel").onclick=()=>{if(exCur){delUndo("expenses",exCur,"Đã xoá khoản chi",renderSpend);$("#exDlg").close()}};
@@ -2632,7 +2654,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
     $("#qaCats").innerHTML=cats.map(c=>`<button type="button" data-qc="${esc(c)}" class="${c===st.cat?"on":""}"><span>${catIc(c)}</span><em>${esc(c)}</em></button>`).join("");
     // chọn thẻ (chỉ khoản Chi): 1 hàng chip cuộn ngang, mặc định thẻ lần trước
     {const cs=useCards(),box=$("#qaCard");if(st.card&&!cs.some(c=>c.id===st.card))st.card="";
-     box.innerHTML=st.type!=="chi"?"":cs.length?`<span class="qcl">💳</span>`+cs.map(c=>`<button type="button" data-qcard="${esc(c.id)}" class="${st.card===c.id?"on":""}" style="--cc:${cardColor(c)}"><i class="ccdot"></i>${esc(cardLabel(c))}</button>`).join("")+`<button type="button" data-qcard="" class="${st.card?"":"on"}">Không ghi thẻ</button>`
+     box.innerHTML=st.type!=="chi"?"":cs.length?cardBtnHtml(st.card,"data-qcardpick")
        :`<span class="qcl">💳</span><button type="button" data-qcardset>+ Thêm thẻ để chọn khi chi</button>`;
      box.classList.toggle("hidden",!box.innerHTML)}
     const t=today(),y=addDays(t,-1);$$("#qaDays [data-qd]").forEach(b=>b.classList.toggle("on",addDays(t,+b.dataset.qd)===st.date));
@@ -2653,7 +2675,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     sh.classList.remove("hidden");sh.setAttribute("aria-hidden","false");requestAnimationFrame(()=>sh.classList.add("on"));document.documentElement.classList.add("qa-lock");paint()};
   window.qaIsOpen=()=>sh.getAttribute("aria-hidden")==="false";
-  window.qaClose=()=>{const p=st.pre;st.pre=null;if(p&&p.onClose)try{p.onClose()}catch(e){}sh.classList.remove("on");sh.setAttribute("aria-hidden","true");document.documentElement.classList.remove("qa-lock");$("#qaNote").blur();setTimeout(()=>sh.classList.add("hidden"),220)};
+  window.qaClose=()=>{closeCardPick();const p=st.pre;st.pre=null;if(p&&p.onClose)try{p.onClose()}catch(e){}sh.classList.remove("on");sh.setAttribute("aria-hidden","true");document.documentElement.classList.remove("qa-lock");$("#qaNote").blur();setTimeout(()=>sh.classList.add("hidden"),220)};
   sh.addEventListener("click",e=>{
     if(e.target.closest("[data-qax]")){qaClose();return}
     if(e.target.closest("[data-qskip]")){const p=st.pre;if(p&&p.onSkip){p.onClose=null;p.onSkip()}qaClose();return}
@@ -2663,7 +2685,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-qt]");if(!
       else{const [i,d]=a.split(".");if(d!==undefined){if(d.length<2)a+=v}else if(i.length<7)a=(a==="0"?"":a)+v}
       st.amt=a;navigator.vibrate&&navigator.vibrate(6);paint();return}
     const c=e.target.closest("[data-qc]");if(c){st.cat=c.dataset.qc;st.catHand=true;try{if(st.type==="chi")localStorage.setItem("lastCat",st.cat)}catch(x){}paint();return}
-    const cb=e.target.closest("[data-qcard]");if(cb){st.card=cb.dataset.qcard;paint();return}
+    if(e.target.closest("[data-qcardpick]")){openCardPick(sh,st.card,id=>{st.card=id;paint()});return}
     if(e.target.closest("[data-qcardset]")){qaClose();showMod("set");setTimeout(()=>{openSet("cardSet");$("#cardSet").scrollIntoView({block:"start"})},0);return}
     const d=e.target.closest("[data-qd]");if(d){st.date=addDays(today(),+d.dataset.qd);paint();return}
     const s=e.target.closest("[data-qs]");if(s){const o=$("#qaSug")._a[+s.dataset.qs];if(o){$("#qaNote").value=o.note;if(DB.cats.includes(o.cat)){st.cat=o.cat;st.catHand=true}$("#qaNote").blur();paint()}return}

@@ -1437,6 +1437,39 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 .qas-p>*{flex-shrink:0} /* thêm dòng Apple Pay: không bóp hàng thẻ, bảng cuộn được (nút Lưu vẫn dính đáy) */
 #apSet a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
+/* ===== v1.9.98: chọn thẻ bằng nút + bảng danh sách ===== */
+.cpk-btn{display:flex;align-items:center;gap:6px;width:100%;min-height:46px;padding:8px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--cc,var(--line)) 60%,var(--line));border-left:4px solid var(--cc,var(--muted));background:color-mix(in srgb,var(--cc,var(--muted)) 9%,var(--solid,var(--card)));color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer;margin-top:6px}
+.cpk-btn.none{border-left-color:var(--line);color:var(--muted)}
+.cpk-btn .cpk-ic{font-size:16px;margin-right:2px}
+.cpk-btn b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cpk-btn small{color:var(--muted);font-size:13px;white-space:nowrap}
+.cpk-btn .cpk-chev{margin-left:auto;color:var(--muted);font-size:14px;padding-left:8px}
+.qas-card{display:block!important;overflow:visible!important}.qas-card .cpk-btn{margin-top:0}
+.exCardL .cpk-btn{margin-top:4px}
+.cpk{position:absolute;inset:0;z-index:20}
+.cpk-bd{position:absolute;inset:0;background:rgba(8,6,24,.45)}
+.cpk-p{position:absolute;left:0;right:0;bottom:0;max-height:72%;overflow-y:auto;overscroll-behavior:contain;background:var(--solid,var(--card));border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0;padding:6px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:cpkUp .18s ease-out}
+@keyframes cpkUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.cpk-h{position:sticky;top:-6px;display:flex;align-items:center;justify-content:space-between;padding:10px 2px 8px;background:var(--solid,var(--card));z-index:1}
+.cpk-h b{font-size:16px}
+.cpk-x{border:0;background:var(--soft);color:var(--text);width:34px;height:34px;border-radius:50%;font:inherit;font-size:15px;cursor:pointer}
+.cpk-l{display:flex;flex-direction:column;gap:6px}
+.cpk-row{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);border-left:4px solid var(--cc,var(--line));background:color-mix(in srgb,var(--cc,var(--muted)) 6%,transparent);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.cpk-row .ccdot{width:11px;height:11px;margin:0}
+.cpk-row:not([style]) .ccdot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.cpk-n{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1}
+.cpk-n b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpk-n small{color:var(--muted);font-size:13px}
+.cpk-t{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 7px}
+.cpk-ok{width:22px;text-align:right;font-weight:800;color:var(--cc,var(--accent))}
+.cpk-row.on{border-color:var(--cc,var(--accent));background:color-mix(in srgb,var(--cc,var(--accent)) 16%,transparent)}
+.cpk-row.on .cpk-n b{font-weight:800}
+@media(min-width:761px){.cpk-p{left:50%;right:auto;width:440px;margin-left:-220px;bottom:24px;border-radius:20px;border-bottom:1px solid var(--line)}}
+dialog .cpk-p{max-height:80%}
+@media(min-width:761px){dialog .cpk-p{left:0;right:0;width:auto;margin:0;bottom:0;border-radius:18px 18px 0 0}}
+.qas-card button.cpk-btn{display:flex;width:100%;min-height:46px;padding:8px 14px;border-radius:14px;font-size:15px;color:var(--text);border:1px solid color-mix(in srgb,var(--cc,var(--line)) 60%,var(--line));border-left:4px solid var(--cc,var(--muted));background:color-mix(in srgb,var(--cc,var(--muted)) 9%,var(--solid,var(--card)))}
+.qas-card button.cpk-btn.none{border-left-color:var(--line);color:var(--muted)}
+
 /* ==== css/invest.css ==== */
 /* ===== Đầu tư ===== */
 :root{--c1:#7c3aed;--c2:#0891b2;--c3:#d97706;--c4:#db2777}

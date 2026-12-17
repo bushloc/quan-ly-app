@@ -1337,6 +1337,8 @@ input.oid-ok{border-color:var(--pos,#1f9d55)!important}
 .splist{margin-bottom:14px}
 .updbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--warnsoft);color:var(--text);border-bottom:1px solid var(--line);font-size:14px}
 .updbar .btn{min-height:32px;padding:0 10px}
+.updbar .updbtns{display:flex;gap:8px;flex-shrink:0}
+.appver .updchk{min-height:30px;padding:0 10px;margin-left:8px;font-size:13px}
 
 /* v1.9.92 bấm thẻ xem xài vào gì + dòng gọn ở Tổng quan */
 .cbitem{display:flex;flex-direction:column}

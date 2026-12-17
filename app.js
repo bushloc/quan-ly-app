@@ -1,7 +1,7 @@
 "use strict";
 /* ==== js/storage.js ==== */
 
-const APP_VER="1.9.98";
+const APP_VER="1.9.99";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const money=v=>(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -2170,22 +2170,45 @@ if(window.visualViewport){
 }
 
 /* v1.9.91: chỉ trên app PC (Electron): so phiên bản với bản web (GitHub Pages, cùng mã nguồn).
-   Bản web mới hơn → hiện dải báo ở trên cùng + dòng ở Cài đặt; không tự cập nhật, không đụng dữ liệu. */
+   v1.9.99: exe có updCheck/updApply → hỏi "Có bản cập nhật mới" + nút Cập nhật ngay (tự tải, ghi đè mã app, mở lại;
+   dữ liệu nằm ở thư mục data riêng nên không bị đụng). "Để sau" = ẩn tới lần mở app sau. */
 {
-  const isPC=!!(window.api&&window.api.info&&window.api.info.electron),URL_V="https://bushloc.github.io/quan-ly-app/js/storage.js";
+  const isPC=!!(window.api&&window.api.info&&window.api.info.electron),auto=isPC&&typeof API.updCheck==="function",URL_V="https://bushloc.github.io/quan-ly-app/js/storage.js";
   const vn=v=>String(v||"").split(".").map(x=>+x||0),newer=(a,b)=>{const x=vn(a),y=vn(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
-  let webVer="";
-  const show=()=>{
+  let webVer="",inf=null,later=false,busy=false,err="";
+  const has=()=>auto?!!(inf&&inf.has):!!(webVer&&newer(webVer,APP_VER));
+  const nv=()=>auto?(inf&&inf.v)||"":webVer;
+  const hint=()=>!auto?"Build lại exe từ file zip mới nhất để PC giống iPhone.":inf.why==="electron"?"Bản này cần build lại exe một lần (đổi bản Electron).":inf.why==="dev"?"Đang chạy bằng npm start: tải mã nguồn mới về.":"";
+  const bar=()=>{
     const b=$("#updBar");if(b)b.remove();
-    const sv=$("#appVer");if(sv)sv.textContent="Phiên bản "+APP_VER+(webVer&&newer(webVer,APP_VER)?` · có bản mới ${webVer} (iPhone đã dùng)`:"");
-    if(!webVer||!newer(webVer,APP_VER))return;
-    let hid="";try{hid=localStorage.getItem("updHide")||""}catch(e){}if(hid===webVer)return;
-    document.body.insertAdjacentHTML("afterbegin",`<div id="updBar" class="updbar"><span>🆕 Có bản mới <b>v${esc(webVer)}</b> (máy này v${APP_VER}). Build lại exe từ file zip mới nhất để PC giống iPhone.</span><button type="button" class="btn" id="updX" aria-label="Ẩn">✕</button></div>`);
-    $("#updX").onclick=()=>{try{localStorage.setItem("updHide",webVer)}catch(e){}$("#updBar").remove()};
+    if(!has()||(later&&!busy&&!err))return;
+    if(!auto){let hid="";try{hid=localStorage.getItem("updHide")||""}catch(e){}if(hid===webVer)return}
+    const v=esc(nv()),h=hint();
+    const msg=busy?`⏳ Đang tải bản <b>v${v}</b>… app sẽ tự mở lại, dữ liệu giữ nguyên.`:err?`⚠️ Cập nhật chưa được: ${esc(err)}`:`🆕 Có bản cập nhật mới <b>v${v}</b> (máy này v${APP_VER}).${h?" "+h:""}`;
+    const btns=busy?"":(auto&&inf.can?`<button type="button" class="btn primary" id="updGo">${err?"Thử lại":"Cập nhật ngay"}</button>`:"")+`<button type="button" class="btn" id="updX">${auto&&inf.can?"Để sau":"✕"}</button>`;
+    document.body.insertAdjacentHTML("afterbegin",`<div id="updBar" class="updbar"><span>${msg}</span><span class="updbtns">${btns}</span></div>`);
+    const go=$("#updGo");if(go)go.onclick=apply;
+    const x=$("#updX");if(x)x.onclick=()=>{later=true;err="";if(!auto){try{localStorage.setItem("updHide",webVer)}catch(e){}}$("#updBar").remove()};
   };
-  const check=async()=>{try{const r=await fetch(URL_V+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=/APP_VER="([\d.]+)"/.exec(await r.text());if(m){webVer=m[1];show()}}catch(e){}};
+  const line=()=>{
+    const sv=$("#appVer");if(!sv)return;
+    sv.innerHTML="Phiên bản "+esc(APP_VER)+(has()?` · <b>có bản mới ${esc(nv())}</b>`:"")+(auto?` <button type="button" class="btn updchk" id="updChk">${has()&&inf.can?"Cập nhật ngay":"Kiểm tra cập nhật"}</button>`:"");
+    const c=$("#updChk");if(c)c.onclick=async()=>{if(has()&&inf.can)return apply();c.disabled=true;c.textContent="Đang kiểm tra…";await check();if(!has())say(inf?"Máy này đang dùng bản mới nhất (v"+APP_VER+").":"Không kiểm tra được (mất mạng?). Thử lại sau.");line()};
+  };
+  const show=()=>{bar();line()};
+  async function apply(){
+    if(busy)return;busy=true;err="";later=false;show();
+    try{saveNow()}catch(e){}
+    try{qlog("Tự cập nhật lên v"+nv());await API.updApply()}  // thành công: app tự đóng rồi mở lại
+    catch(e){busy=false;err=String(e&&e.message||e).replace(/^Error invoking remote method '\w+': (Error: )?/,"");show()}
+  }
+  const check=async()=>{
+    if(auto){try{inf=await API.updCheck();show()}catch(e){inf=null}return}
+    try{const r=await fetch(URL_V+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=/APP_VER="([\d.]+)"/.exec(await r.text());if(m){webVer=m[1];show()}}catch(e){}
+  };
   if(isPC){setTimeout(check,4000);setInterval(check,6*3600e3);const rs=renderSet;renderSet=function(){const r=rs.apply(this,arguments);show();return r}}
 }
+
 
 ;
 /* ==== js/more.js ==== */
